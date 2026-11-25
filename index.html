@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="血糖記錄本">
+  <meta name="theme-color" content="#2196F3">
+  <title>血糖記錄本</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- NAV BAR -->
+  <header class="nav-bar">
+    <div class="nav-btn-icon" style="min-width:40px"></div>
+    <div class="nav-title" id="nav-title">今日記錄</div>
+    <div class="nav-btn-icon" style="min-width:40px"></div>
+  </header>
+
+  <!-- ════ VIEW: 今日記錄 ════ -->
+  <div id="view-today" class="view active">
+    <div class="view-scroll">
+      <div class="today-header">
+        <div class="today-date" id="today-date"></div>
+        <div class="today-avg-wrap" id="today-avg-wrap" style="display:none">
+          <div class="today-avg-value" id="today-avg-value"></div>
+          <div class="today-avg-label">日均值 mg/dL</div>
+        </div>
+      </div>
+      <div id="today-list"></div>
+      <div id="today-empty" class="empty-state" style="display:none">
+        <div class="empty-icon">🩸</div>
+        <div class="empty-text">今日尚無記錄</div>
+        <div class="empty-sub">點下方按鈕新增血糖數值</div>
+      </div>
+      <div class="bottom-pad"></div>
+    </div>
+    <div class="fab-group">
+      <button class="fab-secondary" id="btn-add-med">💊 記錄用藥</button>
+      <button class="fab-primary" id="btn-add-bs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ════ VIEW: 記錄明細 ════ -->
+  <div id="view-records" class="view">
+    <div class="view-scroll">
+      <div class="range-bar">
+        <button class="range-btn active" data-days="7">近7天</button>
+        <button class="range-btn" data-days="30">近30天</button>
+        <button class="range-btn" data-days="90">近90天</button>
+        <button class="range-btn" data-days="0">自訂</button>
+      </div>
+      <div id="custom-range" class="custom-range" style="display:none">
+        <input type="date" id="range-start">
+        <span>至</span>
+        <input type="date" id="range-end">
+        <button id="btn-range-search">查詢</button>
+      </div>
+      <div class="stat-cards" id="records-stats"></div>
+      <div id="records-list"></div>
+      <div class="bottom-pad"></div>
+    </div>
+  </div>
+
+  <!-- ════ VIEW: 統計分析 ════ -->
+  <div id="view-stats" class="view">
+    <div class="view-scroll">
+      <div class="range-bar">
+        <button class="range-btn active" data-period="week">本週</button>
+        <button class="range-btn" data-period="month">本月</button>
+        <button class="range-btn" data-period="3month">三個月</button>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">血糖趨勢</div>
+        <canvas id="chart-trend"></canvas>
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background:#34C759"></span>正常（70–139）</span>
+          <span><span class="legend-dot" style="background:#FF9500"></span>偏高</span>
+          <span><span class="legend-dot" style="background:#FF3B30"></span>過高（≥180）</span>
+        </div>
+      </div>
+      <div class="stats-table-card">
+        <div class="chart-title">各餐平均值</div>
+        <div id="meal-stats-table"></div>
+      </div>
+      <div class="ai-card" id="ai-suggestion" style="display:none">
+        <div class="ai-title">🤖 分析建議</div>
+        <div class="ai-content" id="ai-text"></div>
+      </div>
+      <div class="bottom-pad"></div>
+    </div>
+  </div>
+
+  <!-- ════ VIEW: 就診管理 ════ -->
+  <div id="view-visits" class="view">
+    <div class="view-scroll">
+      <div id="next-visit-banner" class="next-visit-banner" style="display:none"></div>
+      <div id="visits-list"></div>
+      <div id="visits-empty" class="empty-state" style="display:none">
+        <div class="empty-icon">🏥</div>
+        <div class="empty-text">尚無就診記錄</div>
+        <div class="empty-sub">點下方按鈕新增</div>
+      </div>
+      <div class="bottom-pad"></div>
+    </div>
+    <div class="fab-group">
+      <button class="fab-primary" id="btn-add-visit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ════ VIEW: 個人設定 ════ -->
+  <div id="view-profile" class="view">
+    <div class="view-scroll">
+      <form id="profile-form">
+        <div class="settings-section">
+          <div class="settings-section-title">基本資料</div>
+          <div class="form-group">
+            <label>姓名</label>
+            <input type="text" id="p-name" placeholder="請輸入姓名" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label>生日</label>
+            <input type="date" id="p-birthday">
+          </div>
+          <div class="form-group">
+            <label>性別</label>
+            <select id="p-gender">
+              <option value="">請選擇</option>
+              <option value="male">男</option>
+              <option value="female">女</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>糖尿病類型</label>
+            <select id="p-diabetes">
+              <option value="">請選擇</option>
+              <option value="type1">第一型糖尿病</option>
+              <option value="type2">第二型糖尿病</option>
+              <option value="gestational">妊娠糖尿病</option>
+              <option value="other">其他</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>主治醫師</label>
+            <input type="text" id="p-doctor" placeholder="醫師姓名" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label>就診醫院／診所</label>
+            <input type="text" id="p-hospital" placeholder="醫療院所名稱" autocomplete="off">
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-title">血糖目標</div>
+          <div class="form-group">
+            <label>飯前目標 (mg/dL)</label>
+            <div class="range-inputs">
+              <input type="number" id="p-target-before-min" placeholder="70" min="50" max="150" inputmode="numeric">
+              <span>～</span>
+              <input type="number" id="p-target-before-max" placeholder="99" min="50" max="200" inputmode="numeric">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>飯後目標 (mg/dL)</label>
+            <div class="range-inputs">
+              <input type="number" id="p-target-after-min" placeholder="70" min="50" max="200" inputmode="numeric">
+              <span>～</span>
+              <input type="number" id="p-target-after-max" placeholder="139" min="50" max="300" inputmode="numeric">
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn-save">儲存設定</button>
+      </form>
+      <div class="bottom-pad"></div>
+    </div>
+  </div>
+
+  <!-- TAB BAR -->
+  <nav class="tab-bar">
+    <button class="tab-btn active" data-view="today">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+      <span>今日</span>
+    </button>
+    <button class="tab-btn" data-view="records">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+      </svg>
+      <span>記錄</span>
+    </button>
+    <button class="tab-btn" data-view="stats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="18" y1="20" x2="18" y2="10"/>
+        <line x1="12" y1="20" x2="12" y2="4"/>
+        <line x1="6" y1="20" x2="6" y2="14"/>
+      </svg>
+      <span>統計</span>
+    </button>
+    <button class="tab-btn" data-view="visits">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+      </svg>
+      <span>就診</span>
+    </button>
+    <button class="tab-btn" data-view="profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+        <circle cx="12" cy="7" r="4"/>
+      </svg>
+      <span>設定</span>
+    </button>
+  </nav>
+
+</div><!-- #app -->
+
+<!-- ════ MODAL: 新增血糖 ════ -->
+<div id="modal-add-bs" class="modal-overlay" style="display:none">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">新增血糖記錄</div>
+    <div class="form-group">
+      <label>日期</label>
+      <div style="display:flex;gap:10px">
+        <input type="date" id="bs-date" style="flex:1">
+        <input type="time" id="bs-time" style="flex:0 0 auto;width:110px">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>餐別</label>
+      <div class="chip-group" id="bs-meal-time">
+        <button class="chip active" data-val="breakfast">🌅 早餐</button>
+        <button class="chip" data-val="lunch">☀️ 午餐</button>
+        <button class="chip" data-val="dinner">🌙 晚餐</button>
+        <button class="chip" data-val="bedtime">😴 睡前</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>時間</label>
+      <div class="chip-group" id="bs-meal-type">
+        <button class="chip active" data-val="before">飯前</button>
+        <button class="chip" data-val="after">飯後</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>血糖值 (mg/dL)</label>
+      <div class="bs-input-wrap">
+        <input type="number" id="bs-value" class="bs-input" placeholder="0"
+               min="10" max="600" inputmode="numeric">
+        <div class="bs-status-badge" id="bs-status-badge" style="display:none"></div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>備註（選填）</label>
+      <input type="text" id="bs-notes" placeholder="可輸入備註">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="btn-bs-cancel">取消</button>
+      <button class="btn-primary" id="btn-bs-save">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODAL: 新增用藥 ════ -->
+<div id="modal-add-med" class="modal-overlay" style="display:none">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">新增用藥記錄</div>
+    <div class="tab-pills">
+      <button class="tab-pill active" data-tab="insulin">胰島素</button>
+      <button class="tab-pill" data-tab="oral">口服藥</button>
+    </div>
+
+    <!-- 胰島素 -->
+    <div id="med-panel-insulin" class="med-panel">
+      <div class="form-group">
+        <label>日期</label>
+        <div style="display:flex;gap:10px">
+          <input type="date" id="ins-date" style="flex:1">
+          <input type="time" id="ins-time" style="flex:0 0 auto;width:110px">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>施打藥劑</label>
+        <div class="chip-group wrap" id="ins-name-chips">
+          <button class="chip active" data-val="RYZODEG(諾胰得)">諾胰得</button>
+          <button class="chip" data-val="諾和銳(NovoRapid)">諾和銳</button>
+          <button class="chip" data-val="諾和靈(Novolin)">諾和靈</button>
+          <button class="chip" data-val="來得時(Lantus)">來得時</button>
+          <button class="chip" data-val="平和胰島素">平和</button>
+        </div>
+        <input type="text" id="ins-name-custom" placeholder="或自行輸入藥劑名稱" style="margin-top:8px">
+      </div>
+      <div class="form-group">
+        <label>用藥種類</label>
+        <div class="chip-group" id="ins-category">
+          <button class="chip active" data-val="速效">速效</button>
+          <button class="chip" data-val="短效">短效</button>
+          <button class="chip" data-val="中效">中效</button>
+          <button class="chip" data-val="長效">長效</button>
+          <button class="chip" data-val="預混">預混</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>單位數量 (U)</label>
+        <div class="dosage-row">
+          <button class="dosage-btn" id="ins-minus">－</button>
+          <div class="dosage-val" id="ins-dosage">4</div>
+          <button class="dosage-btn" id="ins-plus">＋</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>注射時間</label>
+        <div class="chip-group" id="ins-meal-time">
+          <button class="chip active" data-val="breakfast">早餐</button>
+          <button class="chip" data-val="lunch">午餐</button>
+          <button class="chip" data-val="dinner">晚餐</button>
+          <button class="chip" data-val="bedtime">睡前</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 口服藥 -->
+    <div id="med-panel-oral" class="med-panel" style="display:none">
+      <div class="form-group">
+        <label>日期</label>
+        <div style="display:flex;gap:10px">
+          <input type="date" id="oral-date" style="flex:1">
+          <input type="time" id="oral-time" style="flex:0 0 auto;width:110px">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>藥物名稱</label>
+        <input type="text" id="oral-name" placeholder="藥物名稱" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>劑量</label>
+        <input type="text" id="oral-dosage" placeholder="例：1顆、500mg" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>用藥時間</label>
+        <div class="chip-group" id="oral-timing">
+          <button class="chip active" data-val="morning">早</button>
+          <button class="chip" data-val="noon">中</button>
+          <button class="chip" data-val="evening">晚</button>
+          <button class="chip" data-val="bedtime">睡前</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" id="btn-med-cancel">取消</button>
+      <button class="btn-primary" id="btn-med-save">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODAL: 新增就診 ════ -->
+<div id="modal-add-visit" class="modal-overlay" style="display:none">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">新增就診記錄</div>
+    <div class="form-group">
+      <label>就診日期</label>
+      <input type="date" id="visit-date">
+    </div>
+    <div class="form-group">
+      <label>醫院／診所</label>
+      <input type="text" id="visit-hospital" placeholder="就診醫療院所" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label>主治醫師</label>
+      <input type="text" id="visit-doctor" placeholder="醫師姓名" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label>糖化血色素 HbA1c (%)</label>
+      <input type="number" id="visit-hba1c" placeholder="例：7.2" step="0.1" min="4" max="15" inputmode="decimal">
+    </div>
+    <div class="form-group">
+      <label>體重 (kg)</label>
+      <input type="number" id="visit-weight" placeholder="例：65" step="0.1" inputmode="decimal">
+    </div>
+    <div class="form-group">
+      <label>血壓 (mmHg)</label>
+      <div class="bp-row">
+        <input type="number" id="visit-bp-sys" placeholder="收縮壓" min="60" max="250" inputmode="numeric">
+        <span>/</span>
+        <input type="number" id="visit-bp-dia" placeholder="舒張壓" min="40" max="150" inputmode="numeric">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>下次回診日期</label>
+      <input type="date" id="visit-next-date">
+    </div>
+    <div class="form-group">
+      <label>備註（醫囑、用藥調整等）</label>
+      <textarea id="visit-notes" placeholder="可輸入醫囑或備註" rows="2"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="btn-visit-cancel">取消</button>
+      <button class="btn-primary" id="btn-visit-save">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast" style="display:none"></div>
+
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

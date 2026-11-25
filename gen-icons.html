@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>產生 App 圖示</title>
+<style>
+  body { font-family: -apple-system, sans-serif; padding: 20px; background: #F2F2F7; }
+  h2 { margin-bottom: 16px; }
+  canvas { border: 1px solid #ddd; border-radius: 12px; margin: 8px; display: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  button { background: #2196F3; color: white; border: none; border-radius: 8px;
+           padding: 12px 24px; font-size: 16px; cursor: pointer; margin-right: 8px; }
+  a.dl { display: inline-block; background: #34C759; color: white; border-radius: 8px;
+         padding: 10px 20px; text-decoration: none; font-size: 14px; margin: 4px; }
+  #status { margin-top: 12px; color: #666; }
+</style>
+</head>
+<body>
+<h2>🩸 血糖記錄本 — 產生 App 圖示</h2>
+<button onclick="generate()">產生圖示</button>
+<div id="links"></div>
+<div id="status"></div>
+<div class="row" id="canvases"></div>
+
+<script>
+function drawIcon(size) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+
+  // Background
+  const grad = ctx.createLinearGradient(0, 0, size, size);
+  grad.addColorStop(0, '#2196F3');
+  grad.addColorStop(1, '#1565C0');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  const r = size * 0.22;
+  ctx.moveTo(r, 0);
+  ctx.lineTo(size-r, 0);
+  ctx.quadraticCurveTo(size, 0, size, r);
+  ctx.lineTo(size, size-r);
+  ctx.quadraticCurveTo(size, size, size-r, size);
+  ctx.lineTo(r, size);
+  ctx.quadraticCurveTo(0, size, 0, size-r);
+  ctx.lineTo(0, r);
+  ctx.quadraticCurveTo(0, 0, r, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  const cx = size / 2;
+  const cy = size / 2;
+  const s  = size * 0.55;
+
+  // Blood drop icon
+  ctx.save();
+  ctx.translate(cx, cy - size * 0.04);
+  ctx.fillStyle = 'white';
+  ctx.beginPath();
+  // Teardrop shape
+  ctx.moveTo(0, -s*0.5);
+  ctx.bezierCurveTo(s*0.3, -s*0.5, s*0.42, -s*0.1, s*0.42, s*0.12);
+  ctx.arc(0, s*0.12, s*0.42, 0, Math.PI);
+  ctx.bezierCurveTo(-s*0.42, -s*0.1, -s*0.3, -s*0.5, 0, -s*0.5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Plus sign inside
+  ctx.fillStyle = '#2196F3';
+  const ps = s * 0.14;
+  const pw = s * 0.07;
+  ctx.fillRect(-pw/2, -ps, pw, ps*2);
+  ctx.fillRect(-ps, -pw/2, ps*2, pw);
+  ctx.restore();
+
+  return c;
+}
+
+function generate() {
+  const sizes = [192, 512];
+  const linksEl = document.getElementById('links');
+  const canvasEl = document.getElementById('canvases');
+  linksEl.innerHTML = '';
+  canvasEl.innerHTML = '';
+
+  sizes.forEach(size => {
+    const c = drawIcon(size);
+    c.style.display = 'inline-block';
+    c.style.width  = Math.min(size, 128) + 'px';
+    c.style.height = Math.min(size, 128) + 'px';
+    canvasEl.appendChild(c);
+
+    const url = c.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `icon-${size}.png`;
+    a.className = 'dl';
+    a.textContent = `⬇ 下載 icon-${size}.png`;
+    linksEl.appendChild(a);
+  });
+
+  document.getElementById('status').textContent =
+    '✓ 請下載兩個圖示，放到 icons/ 目錄中即可。';
+}
+</script>
+</body>
+</html>

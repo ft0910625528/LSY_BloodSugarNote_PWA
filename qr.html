@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>掃描連線</title>
+<style>
+  body { font-family: -apple-system, sans-serif; background:#F2F2F7; display:flex;
+         flex-direction:column; align-items:center; justify-content:center;
+         min-height:100vh; margin:0; padding:20px; box-sizing:border-box; }
+  h2 { color:#2196F3; margin-bottom:8px; }
+  p  { color:#666; margin:4px 0 20px; font-size:14px; }
+  #qr canvas { border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,0.12); }
+  .url { margin-top:20px; background:white; border-radius:12px; padding:12px 20px;
+         font-size:15px; color:#2196F3; word-break:break-all; text-align:center;
+         box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+  .note { margin-top:16px; font-size:13px; color:#999; text-align:center; }
+</style>
+</head>
+<body>
+<h2>🩸 血糖記錄本</h2>
+<p>用 iPhone Safari 掃描下方 QR Code</p>
+<div id="qr"></div>
+<div class="url" id="url-text"></div>
+<div class="note">📱 開啟後點「分享」→「加入主畫面」可安裝 App</div>
+
+<script>
+/* 極簡 QR Code 產生器 (基於 qrcodejs 內嵌版本) */
+/* 偵測區網 IP — 由伺服器填入 */
+const TARGET_URL = 'http://192.168.10.113:3000';
+document.getElementById('url-text').textContent = TARGET_URL;
+
+/* 使用 canvas 繪製 QR code — 載入 qrcodejs */
+(function() {
+  const script = document.createElement('script');
+  script.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  script.onload = () => {
+    new QRCode(document.getElementById('qr'), {
+      text: TARGET_URL,
+      width: 240, height: 240,
+      colorDark: '#1565C0', colorLight: '#FFFFFF',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  };
+  script.onerror = () => {
+    document.getElementById('qr').innerHTML =
+      '<div style="padding:20px;color:#999;text-align:center">請直接輸入上方網址</div>';
+  };
+  document.head.appendChild(script);
+})();
+</script>
+</body>
+</html>
