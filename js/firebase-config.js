@@ -24,10 +24,10 @@
 ══════════════════════════════════════════════════════ */
 
 const FIREBASE_CONFIG = {
-  apiKey:            "YOUR_API_KEY",
-  authDomain:        "YOUR_PROJECT.firebaseapp.com",
-  projectId:         "YOUR_PROJECT_ID",
-  storageBucket:     "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId:             "YOUR_APP_ID"
+  apiKey:            "AIzaSyB7TB9ENUUgDIQnNT-XgMHxe0MWpbQwf58",
+  authDomain:        "lsy-bloodsugar.firebaseapp.com",
+  projectId:         "lsy-bloodsugar",
+  storageBucket:     "lsy-bloodsugar.firebasestorage.app",
+  messagingSenderId: "783548304381",
+  appId:             "1:783548304381:web:e54cd877b742f1ea536794"
 };
