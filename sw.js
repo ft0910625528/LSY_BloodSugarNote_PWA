@@ -1,9 +1,8 @@
-const CACHE = 'bloodsugar-v4';
+const CACHE = 'bloodsugar-v5';
 const ASSETS = [
   './',
   './index.html',
   './css/app.css',
-  './js/firebase-config.js',
   './js/db.js',
   './js/app.js',
   './js/auth.js',
@@ -12,6 +11,7 @@ const ASSETS = [
 
 /* Firebase/Google API URLs — 不快取，讓瀏覽器直接存取 */
 const SKIP_CACHE = [
+  'firebase-config.js',
   'firestore.googleapis.com',
   'firebase.googleapis.com',
   'firebaseio.com',

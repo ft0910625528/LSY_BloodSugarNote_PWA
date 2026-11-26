@@ -500,7 +500,17 @@
 <!-- Toast -->
 <div id="toast" class="toast" style="display:none"></div>
 
-<script src="js/firebase-config.js"></script>
+<script>
+/* Firebase 設定 — 直接內嵌，避免 SW 快取舊版設定檔 */
+const FIREBASE_CONFIG = {
+  apiKey:            "AIzaSyB7TB9ENUUgDIQnNT-XgMHxe0MWpbQwf58",
+  authDomain:        "lsy-bloodsugar.firebaseapp.com",
+  projectId:         "lsy-bloodsugar",
+  storageBucket:     "lsy-bloodsugar.firebasestorage.app",
+  messagingSenderId: "783548304381",
+  appId:             "1:783548304381:web:e54cd877b742f1ea536794"
+};
+</script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
