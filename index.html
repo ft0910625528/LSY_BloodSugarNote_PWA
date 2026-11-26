@@ -66,6 +66,16 @@
         <input type="date" id="range-end">
         <button id="btn-range-search">查詢</button>
       </div>
+      <div class="filter-bar">
+        <div class="filter-chips" id="meal-filter">
+          <button class="filter-chip active" data-meal="all">全天</button>
+          <button class="filter-chip" data-meal="breakfast">早</button>
+          <button class="filter-chip" data-meal="lunch">中</button>
+          <button class="filter-chip" data-meal="dinner">晚</button>
+          <button class="filter-chip" data-meal="bedtime">睡前</button>
+        </div>
+        <button class="btn-pdf" onclick="exportPDF()">📄 PDF</button>
+      </div>
       <div class="stat-cards" id="records-stats"></div>
       <div id="records-list"></div>
       <div class="bottom-pad"></div>
@@ -81,7 +91,14 @@
         <button class="range-btn" data-period="3month">三個月</button>
       </div>
       <div class="chart-card">
-        <div class="chart-title">血糖趨勢</div>
+        <div class="chart-header">
+          <div class="chart-title">血糖趨勢</div>
+          <div class="chart-type-row">
+            <button class="chart-type-btn active" data-chart="line">折線</button>
+            <button class="chart-type-btn" data-chart="bar">柱狀</button>
+            <button class="chart-type-btn" data-chart="trend">趨勢</button>
+          </div>
+        </div>
         <canvas id="chart-trend"></canvas>
         <div class="chart-legend">
           <span><span class="legend-dot" style="background:#34C759"></span>正常（70–139）</span>
@@ -230,11 +247,14 @@
 
 </div><!-- #app -->
 
+<!-- Print area (hidden, shown only during print) -->
+<div id="print-area"></div>
+
 <!-- ════ MODAL: 新增血糖 ════ -->
 <div id="modal-add-bs" class="modal-overlay" style="display:none">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
-    <div class="modal-title">新增血糖記錄</div>
+    <div class="modal-title" id="modal-add-bs-title">新增血糖記錄</div>
     <div class="form-group">
       <label>日期</label>
       <div style="display:flex;gap:10px">
@@ -281,7 +301,7 @@
 <div id="modal-add-med" class="modal-overlay" style="display:none">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
-    <div class="modal-title">新增用藥記錄</div>
+    <div class="modal-title" id="modal-add-med-title">新增用藥記錄</div>
     <div class="tab-pills">
       <button class="tab-pill active" data-tab="insulin">胰島素</button>
       <button class="tab-pill" data-tab="oral">口服藥</button>

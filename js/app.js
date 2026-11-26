@@ -1,5 +1,5 @@
 /* ═══════════════════════════════
-   app.js — 血糖記錄本 App 邏輯
+   app.js — 血糖記錄本 App 邏輯 v2
 ═══════════════════════════════ */
 
 // ── 常數 ──
@@ -16,6 +16,11 @@ let recordsDays = 7;
 let statsPeriod = 'week';
 let insDosageVal = 4;
 let medTab = 'insulin';
+let recordsMealFilter = 'all';
+let editingBSId = null;
+let editingMedId = null;
+let editingMedType = null;
+let statsChartType = 'line';
 
 // ── Helpers ──
 function todayStr() {
@@ -56,7 +61,10 @@ function bsLabel(val, isBefore) {
 function daysAgo(n) {
   const d = new Date();
   d.setDate(d.getDate() - n);
-  return d.toISOString().slice(0, 10);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 let _toastTimer;
@@ -69,6 +77,11 @@ function showToast(msg) {
 }
 
 function $(id) { return document.getElementById(id); }
+
+function nowTimeStr() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
 
 // ── Chip helpers ──
 function setChip(groupId, val) {
@@ -161,8 +174,11 @@ async function loadToday() {
           <div class="record-value" style="color:${col}">${r.value}<span class="record-unit"> mg/dL</span></div>
           ${r.notes ? `<div class="record-notes">${r.notes}</div>` : ''}
         </div>
-        <span class="status-pill" style="background:${col}">${lbl}</span>
-        <button class="record-delete" onclick="deleteBS(${r.id})">🗑</button>
+        <div class="record-actions">
+          <span class="status-pill" style="background:${col}">${lbl}</span>
+          <button class="record-edit-btn" onclick="editBS(${r.id})">✏️</button>
+          <button class="record-delete-btn" onclick="deleteBSRecord(${r.id})">🗑</button>
+        </div>
       </div>`;
     }
     html += '</div>';
@@ -173,9 +189,13 @@ async function loadToday() {
     for (const r of insRecs) {
       html += `<div class="insulin-card">
         <span class="insulin-icon">💉</span>
-        <div>
+        <div style="flex:1;min-width:0">
           <div class="insulin-name">${r.name}${r.category ? '　<span style="font-size:12px;color:#FF9500;font-weight:normal">'+r.category+'</span>' : ''}</div>
           <div class="insulin-dose">${r.dosage} U${r.time ? '  ·  ' + r.time : ''}${r.meal_time ? '  ·  ' + (MEAL_LABELS[r.meal_time]||r.meal_time) : ''}</div>
+        </div>
+        <div class="record-actions-sm">
+          <button class="record-edit-btn" onclick="editMed('insulin',${r.id})">✏️</button>
+          <button class="record-delete-btn" onclick="deleteMedRecord('insulin',${r.id})">🗑</button>
         </div>
       </div>`;
     }
@@ -185,10 +205,20 @@ async function loadToday() {
   list.innerHTML = html;
 }
 
-async function deleteBS(id) {
+async function deleteBSRecord(id) {
   if (!confirm('確定要刪除此筆記錄？')) return;
   await DB.remove('blood_sugar', id);
-  loadToday();
+  if (currentView === 'today') loadToday();
+  if (currentView === 'records') loadRecords();
+  showToast('已刪除');
+}
+
+async function deleteMedRecord(type, id) {
+  if (!confirm('確定要刪除此筆用藥記錄？')) return;
+  const store = type === 'insulin' ? 'insulin' : 'medications';
+  await DB.remove(store, id);
+  if (currentView === 'today') loadToday();
+  if (currentView === 'records') loadRecords();
   showToast('已刪除');
 }
 
@@ -196,19 +226,28 @@ async function deleteBS(id) {
 // RECORDS VIEW
 // ══════════════════════════════
 async function loadRecords() {
-  const endDate   = todayStr();
+  const endDate = todayStr();
   const startDate = recordsDays > 0 ? daysAgo(recordsDays) : ($('range-start').value || daysAgo(30));
-  const endQ      = recordsDays > 0 ? endDate : ($('range-end').value || endDate);
+  const endQ = recordsDays > 0 ? endDate : ($('range-end').value || endDate);
 
-  const records = await DB.getAll('blood_sugar', 'date', IDBKeyRange.bound(startDate, endQ));
-  records.sort((a, b) => b.date.localeCompare(a.date));
+  const [bsRecs, insRecs, medRecs] = await Promise.all([
+    DB.getAll('blood_sugar', 'date', IDBKeyRange.bound(startDate, endQ)),
+    DB.getAll('insulin', 'date', IDBKeyRange.bound(startDate, endQ)),
+    DB.getAll('medications', 'date', IDBKeyRange.bound(startDate, endQ)),
+  ]);
 
+  const mf = recordsMealFilter;
+  const filteredBS  = mf === 'all' ? bsRecs  : bsRecs.filter(r => r.meal_time === mf);
+  const filteredIns = mf === 'all' ? insRecs : insRecs.filter(r => r.meal_time === mf);
+  const filteredMed = mf === 'all' ? medRecs : [];
+
+  // Stats
   const statsEl = $('records-stats');
-  if (records.length) {
-    const vals = records.map(r => r.value);
-    const avg  = vals.reduce((s,v) => s+v, 0) / vals.length;
-    const mn   = Math.min(...vals);
-    const mx   = Math.max(...vals);
+  if (filteredBS.length) {
+    const vals = filteredBS.map(r => r.value);
+    const avg = vals.reduce((s,v) => s+v, 0) / vals.length;
+    const mn = Math.min(...vals);
+    const mx = Math.max(...vals);
     statsEl.innerHTML = `
       <div class="stat-card"><div class="stat-card-value" style="color:${bsColor(avg)}">${Math.round(avg*10)/10}</div><div class="stat-card-label">平均值</div></div>
       <div class="stat-card"><div class="stat-card-value" style="color:${bsColor(mn)}">${mn}</div><div class="stat-card-label">最低值</div></div>
@@ -217,33 +256,82 @@ async function loadRecords() {
     statsEl.innerHTML = '';
   }
 
+  const allRecs = [
+    ...filteredBS.map(r => ({...r, _type:'bs'})),
+    ...filteredIns.map(r => ({...r, _type:'insulin'})),
+    ...filteredMed.map(r => ({...r, _type:'oral'})),
+  ];
+
+  // 依日期+時間升冪排列
+  allRecs.sort((a, b) => {
+    const da = (a.date||'') + 'T' + (a.time||'00:00');
+    const db = (b.date||'') + 'T' + (b.time||'00:00');
+    return da.localeCompare(db);
+  });
+
   const listEl = $('records-list');
-  if (!records.length) {
+  if (!allRecs.length) {
     listEl.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">此期間無記錄</div></div>`;
     return;
   }
 
   const groups = {};
-  for (const r of records) { (groups[r.date] = groups[r.date] || []).push(r); }
+  for (const r of allRecs) { (groups[r.date] = groups[r.date] || []).push(r); }
 
-  listEl.innerHTML = Object.keys(groups).sort().reverse().map(date => {
-    const recs = groups[date];
-    return `<div class="date-group">
+  listEl.innerHTML = Object.keys(groups).sort().map(date => `
+    <div class="date-group">
       <div class="date-group-title">${formatDate(date)}</div>
-      ${recs.map(r => {
-        const col = bsColor(r.value, r.meal_type === 'before');
-        return `<div class="record-card">
-          <div class="record-bar" style="background:${col}"></div>
-          <div class="record-content">
-            <div class="record-type">${MEAL_LABELS[r.meal_time]||''} · ${r.meal_type==='before'?'飯前':'飯後'}${r.time?'  ·  '+r.time:''}</div>
-            <div class="record-value" style="color:${col}">${r.value}<span class="record-unit"> mg/dL</span></div>
-            ${r.notes?`<div class="record-notes">${r.notes}</div>`:''}
-          </div>
-          <span class="status-pill" style="background:${col}">${bsLabel(r.value,r.meal_type==='before')}</span>
-        </div>`;
-      }).join('')}
+      ${groups[date].map(renderRecordCard).join('')}
+    </div>
+  `).join('');
+}
+
+function renderRecordCard(r) {
+  if (r._type === 'bs') {
+    const col = bsColor(r.value, r.meal_type === 'before');
+    return `<div class="record-card">
+      <div class="record-bar" style="background:${col}"></div>
+      <div class="record-content">
+        <div class="record-type">${MEAL_LABELS[r.meal_time]||''} · ${r.meal_type==='before'?'飯前':'飯後'}${r.time?'  ·  '+r.time:''}</div>
+        <div class="record-value" style="color:${col}">${r.value}<span class="record-unit"> mg/dL</span></div>
+        ${r.notes?`<div class="record-notes">${r.notes}</div>`:''}
+      </div>
+      <div class="record-actions">
+        <span class="status-pill" style="background:${col}">${bsLabel(r.value,r.meal_type==='before')}</span>
+        <button class="record-edit-btn" onclick="editBS(${r.id})">✏️</button>
+        <button class="record-delete-btn" onclick="deleteBSRecord(${r.id})">🗑</button>
+      </div>
     </div>`;
-  }).join('');
+  }
+  if (r._type === 'insulin') {
+    return `<div class="record-card">
+      <div class="record-bar" style="background:#9C27B0"></div>
+      <div class="record-content">
+        <div class="record-type">💉 胰島素${r.time?'  ·  '+r.time:''}</div>
+        <div class="record-value" style="color:#9C27B0;font-size:16px">${r.name}${r.category?` <span style="font-size:12px;color:#FF9500">${r.category}</span>`:''}</div>
+        <div class="record-notes">${r.dosage} U${r.meal_time?' · '+(MEAL_LABELS[r.meal_time]||r.meal_time):''}</div>
+      </div>
+      <div class="record-actions">
+        <button class="record-edit-btn" onclick="editMed('insulin',${r.id})">✏️</button>
+        <button class="record-delete-btn" onclick="deleteMedRecord('insulin',${r.id})">🗑</button>
+      </div>
+    </div>`;
+  }
+  if (r._type === 'oral') {
+    return `<div class="record-card">
+      <div class="record-bar" style="background:#FF6B35"></div>
+      <div class="record-content">
+        <div class="record-type">💊 口服藥${r.time?'  ·  '+r.time:''}</div>
+        <div class="record-value" style="color:#FF6B35;font-size:16px">${r.name}</div>
+        ${r.dosage?`<div class="record-notes">${r.dosage}</div>`:''}
+      </div>
+      <div class="record-actions">
+        <button class="record-edit-btn" onclick="editMed('oral',${r.id})">✏️</button>
+        <button class="record-delete-btn" onclick="deleteMedRecord('oral',${r.id})">🗑</button>
+      </div>
+    </div>`;
+  }
+  return '';
 }
 
 // ══════════════════════════════
@@ -251,17 +339,21 @@ async function loadRecords() {
 // ══════════════════════════════
 async function loadStats() {
   const endDate = todayStr();
-  const days    = statsPeriod === 'week' ? 6 : statsPeriod === 'month' ? 29 : 89;
+  const days = statsPeriod === 'week' ? 6 : statsPeriod === 'month' ? 29 : 89;
   const startDate = daysAgo(days);
-
   const records = await DB.getAll('blood_sugar', 'date', IDBKeyRange.bound(startDate, endDate));
-
-  drawTrendChart(records);
+  drawChart(records);
   renderMealStats(records);
   renderAISuggestion(records);
 }
 
-function drawTrendChart(records) {
+function drawChart(records) {
+  if (statsChartType === 'bar') drawBarChart(records);
+  else if (statsChartType === 'trend') drawTrendChart(records);
+  else drawLineChart(records);
+}
+
+function _setupCanvas() {
   const canvas = $('chart-trend');
   const DPR = window.devicePixelRatio || 1;
   const W = canvas.parentElement.clientWidth - 32;
@@ -270,23 +362,58 @@ function drawTrendChart(records) {
   canvas.height = H * DPR;
   canvas.style.width  = W + 'px';
   canvas.style.height = H + 'px';
-
   const ctx = canvas.getContext('2d');
-  ctx.scale(DPR, DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, W, H);
+  return { ctx, W, H };
+}
 
-  if (!records.length) {
-    ctx.fillStyle = '#999'; ctx.font = '14px -apple-system';
-    ctx.textAlign = 'center'; ctx.fillText('此期間無資料', W/2, H/2);
-    return;
-  }
-
+function _buildPts(records) {
   const byDate = {};
   for (const r of records) { (byDate[r.date] = byDate[r.date]||[]).push(r.value); }
-  const pts = Object.keys(byDate).sort().map(d => ({
-    date: d, avg: byDate[d].reduce((s,v)=>s+v,0)/byDate[d].length
+  return Object.keys(byDate).sort().map(d => ({
+    date: d,
+    avg: byDate[d].reduce((s,v)=>s+v,0)/byDate[d].length,
   }));
+}
 
+function _noDataMsg(ctx, W, H) {
+  ctx.fillStyle = '#999'; ctx.font = '14px -apple-system';
+  ctx.textAlign = 'center'; ctx.fillText('此期間無資料', W/2, H/2);
+}
+
+function _drawGridAndZone(ctx, W, pad, cW, minV, maxV, yS) {
+  ctx.strokeStyle = '#E5E5EA'; ctx.lineWidth = 1;
+  [70, 140, 180, 250].forEach(v => {
+    if (v < minV || v > maxV) return;
+    const y = yS(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W-pad.r, y); ctx.stroke();
+    ctx.fillStyle = '#AAA'; ctx.font = '10px -apple-system'; ctx.textAlign = 'right';
+    ctx.fillText(v, pad.l - 4, y + 3);
+  });
+  const tz1 = Math.min(maxV, 140), tz0 = Math.max(minV, 70);
+  if (tz1 > tz0) {
+    ctx.fillStyle = 'rgba(52,199,89,0.1)';
+    ctx.fillRect(pad.l, yS(tz1), cW, yS(tz0)-yS(tz1));
+  }
+}
+
+function _drawXLabels(ctx, pts, H, xS) {
+  ctx.fillStyle='#999'; ctx.font='10px -apple-system'; ctx.textAlign='center';
+  const step = Math.max(1, Math.ceil(pts.length/6));
+  pts.forEach((p,i) => {
+    if (i%step===0 || i===pts.length-1) {
+      const d=new Date(p.date+'T00:00:00');
+      ctx.fillText(`${d.getMonth()+1}/${d.getDate()}`, xS(i), H-6);
+    }
+  });
+}
+
+function drawLineChart(records) {
+  const { ctx, W, H } = _setupCanvas();
+  if (!records.length) { _noDataMsg(ctx, W, H); return; }
+
+  const pts = _buildPts(records);
   const pad = { l:36, r:12, t:14, b:28 };
   const cW = W - pad.l - pad.r;
   const cH = H - pad.t - pad.b;
@@ -297,24 +424,8 @@ function drawTrendChart(records) {
   const xS = i => pad.l + (pts.length < 2 ? cW/2 : i/(pts.length-1)*cW);
   const yS = v => pad.t + cH - ((v-minV)/(maxV-minV))*cH;
 
-  // Grid
-  ctx.strokeStyle = '#E5E5EA'; ctx.lineWidth = 1;
-  [70, 140, 180, 250].forEach(v => {
-    if (v < minV || v > maxV) return;
-    const y = yS(v);
-    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W-pad.r, y); ctx.stroke();
-    ctx.fillStyle = '#AAA'; ctx.font = `10px -apple-system`; ctx.textAlign = 'right';
-    ctx.fillText(v, pad.l - 4, y + 3);
-  });
+  _drawGridAndZone(ctx, W, pad, cW, minV, maxV, yS);
 
-  // Target zone
-  const tz1 = Math.min(maxV, 140), tz0 = Math.max(minV, 70);
-  if (tz1 > tz0) {
-    ctx.fillStyle = 'rgba(52,199,89,0.1)';
-    ctx.fillRect(pad.l, yS(tz1), cW, yS(tz0)-yS(tz1));
-  }
-
-  // Line
   if (pts.length > 1) {
     ctx.beginPath(); ctx.strokeStyle = '#2196F3'; ctx.lineWidth = 2.5;
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -322,7 +433,6 @@ function drawTrendChart(records) {
     ctx.stroke();
   }
 
-  // Dots
   pts.forEach((p,i) => {
     const x=xS(i), y=yS(p.avg);
     ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI*2);
@@ -330,15 +440,96 @@ function drawTrendChart(records) {
     ctx.strokeStyle = 'white'; ctx.lineWidth = 1.5; ctx.stroke();
   });
 
-  // X labels
-  ctx.fillStyle='#999'; ctx.font='10px -apple-system'; ctx.textAlign='center';
-  const step = Math.max(1, Math.ceil(pts.length/6));
-  pts.forEach((p,i) => {
-    if (i%step===0 || i===pts.length-1) {
-      const d=new Date(p.date+'T00:00:00');
-      ctx.fillText(`${d.getMonth()+1}/${d.getDate()}`, xS(i), H-6);
+  _drawXLabels(ctx, pts, H, xS);
+}
+
+function drawBarChart(records) {
+  const { ctx, W, H } = _setupCanvas();
+  if (!records.length) { _noDataMsg(ctx, W, H); return; }
+
+  const pts = _buildPts(records);
+  const pad = { l:36, r:12, t:20, b:28 };
+  const cW = W - pad.l - pad.r;
+  const cH = H - pad.t - pad.b;
+  const minV = 0;
+  const maxV = Math.max(...pts.map(p=>p.avg), 200) + 20;
+
+  const xS = i => pad.l + (pts.length < 2 ? cW/2 : i/(pts.length-1)*cW);
+  const yS = v => pad.t + cH - ((v-minV)/(maxV-minV))*cH;
+  const barW = Math.max(4, Math.min(28, cW / (pts.length||1) * 0.6));
+
+  _drawGridAndZone(ctx, W, pad, cW, minV, maxV, yS);
+
+  pts.forEach((p, i) => {
+    const x = xS(i);
+    const col = bsColor(p.avg);
+    const top = yS(p.avg);
+    const bot = yS(minV);
+    ctx.fillStyle = col + 'CC';
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(x - barW/2, top, barW, bot - top, [3,3,0,0]);
+    } else {
+      ctx.rect(x - barW/2, top, barW, bot - top);
     }
+    ctx.fill();
+    ctx.fillStyle = col;
+    ctx.font = '9px -apple-system'; ctx.textAlign = 'center';
+    ctx.fillText(Math.round(p.avg), x, top - 3);
   });
+
+  _drawXLabels(ctx, pts, H, xS);
+}
+
+function drawTrendChart(records) {
+  const { ctx, W, H } = _setupCanvas();
+  if (!records.length) { _noDataMsg(ctx, W, H); return; }
+
+  const pts = _buildPts(records);
+  const pad = { l:36, r:12, t:14, b:28 };
+  const cW = W - pad.l - pad.r;
+  const cH = H - pad.t - pad.b;
+  const avgs = pts.map(p=>p.avg);
+  const minV = Math.max(0, Math.min(...avgs) - 20);
+  const maxV = Math.max(...avgs) + 30;
+
+  const xS = i => pad.l + (pts.length < 2 ? cW/2 : i/(pts.length-1)*cW);
+  const yS = v => pad.t + cH - ((v-minV)/(maxV-minV))*cH;
+
+  _drawGridAndZone(ctx, W, pad, cW, minV, maxV, yS);
+
+  // 原始折線（淡色）
+  if (pts.length > 1) {
+    ctx.beginPath(); ctx.strokeStyle = 'rgba(33,150,243,0.3)'; ctx.lineWidth = 1.5;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([3,3]);
+    pts.forEach((p,i) => i ? ctx.lineTo(xS(i),yS(p.avg)) : ctx.moveTo(xS(i),yS(p.avg)));
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // 移動平均趨勢線（window=3）
+  const wn = Math.min(3, pts.length);
+  const maPts = pts.map((p, i) => {
+    const start = Math.max(0, i - Math.floor(wn/2));
+    const end = Math.min(pts.length, start + wn);
+    const slice = pts.slice(start, end);
+    return { date: p.date, avg: slice.reduce((s,x)=>s+x.avg,0)/slice.length };
+  });
+
+  if (maPts.length > 1) {
+    ctx.beginPath(); ctx.strokeStyle = '#FF9500'; ctx.lineWidth = 2.5;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    maPts.forEach((p,i) => i ? ctx.lineTo(xS(i),yS(p.avg)) : ctx.moveTo(xS(i),yS(p.avg)));
+    ctx.stroke();
+  }
+
+  maPts.forEach((p,i) => {
+    const x=xS(i), y=yS(p.avg);
+    ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI*2);
+    ctx.fillStyle = '#FF9500'; ctx.fill();
+    ctx.strokeStyle = 'white'; ctx.lineWidth = 1.5; ctx.stroke();
+  });
+
+  _drawXLabels(ctx, pts, H, xS);
 }
 
 function renderMealStats(records) {
@@ -374,7 +565,7 @@ function renderAISuggestion(records) {
   if (records.length < 3) { el.style.display = 'none'; return; }
 
   const vals = records.map(r=>r.value);
-  const avg  = vals.reduce((s,v)=>s+v,0)/vals.length;
+  const avg = vals.reduce((s,v)=>s+v,0)/vals.length;
   const highPct = Math.round(vals.filter(v=>v>180).length/vals.length*100);
   const lowPct  = Math.round(vals.filter(v=>v<70).length/vals.length*100);
 
@@ -452,7 +643,6 @@ async function deleteVisit(id) {
 async function loadProfile() {
   const p = await DB.get('profile', 'main') || {};
   profile = p;
-  const v = id => { const el = $(id); if (el) el.value = p[el.id.replace('p-','').replace(/-/g,'_')] || ''; };
   $('p-name').value     = p.name     || '';
   $('p-birthday').value = p.birthday || '';
   $('p-gender').value   = p.gender   || '';
@@ -487,14 +677,11 @@ async function saveProfile(e) {
 }
 
 // ══════════════════════════════
-// ADD BLOOD SUGAR MODAL
+// ADD / EDIT BLOOD SUGAR MODAL
 // ══════════════════════════════
-function nowTimeStr() {
-  const d = new Date();
-  return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
-}
-
 function openAddBS() {
+  editingBSId = null;
+  $('modal-add-bs-title').textContent = '新增血糖記錄';
   $('bs-date').value = todayStr();
   $('bs-time').value = nowTimeStr();
   setChip('bs-meal-time', 'breakfast');
@@ -506,40 +693,67 @@ function openAddBS() {
   setTimeout(() => $('bs-value').focus(), 300);
 }
 
-function closeAddBS() { $('modal-add-bs').style.display = 'none'; }
+async function editBS(id) {
+  const r = await DB.get('blood_sugar', id);
+  if (!r) return;
+  editingBSId = id;
+  $('modal-add-bs-title').textContent = '修改血糖記錄';
+  $('bs-date').value = r.date;
+  $('bs-time').value = r.time || '';
+  setChip('bs-meal-time', r.meal_time);
+  setChip('bs-meal-type', r.meal_type);
+  $('bs-value').value = r.value;
+  $('bs-notes').value = r.notes || '';
+  const badge = $('bs-status-badge');
+  badge.style.display = 'inline-block';
+  badge.textContent   = bsLabel(r.value, r.meal_type === 'before');
+  badge.style.background = bsColor(r.value, r.meal_type === 'before');
+  $('modal-add-bs').style.display = 'flex';
+}
+
+function closeAddBS() {
+  $('modal-add-bs').style.display = 'none';
+  editingBSId = null;
+}
 
 async function saveBS() {
   const val = +$('bs-value').value;
   if (!val || val < 10 || val > 600) { showToast('請輸入有效血糖值 (10–600)'); return; }
 
-  await DB.save('blood_sugar', {
+  const record = {
     date:      $('bs-date').value,
     time:      $('bs-time').value,
     meal_time: getChip('bs-meal-time'),
     meal_type: getChip('bs-meal-type'),
     value:     val,
     notes:     $('bs-notes').value.trim(),
-  });
+  };
+  if (editingBSId !== null) record.id = editingBSId;
+
+  await DB.save('blood_sugar', record);
   closeAddBS();
-  showToast('記錄已儲存 ✓');
+  showToast(editingBSId !== null ? '記錄已更新 ✓' : '記錄已儲存 ✓');
   if (currentView === 'today')   loadToday();
   if (currentView === 'records') loadRecords();
 }
 
 // ══════════════════════════════
-// ADD MEDICATION MODAL
+// ADD / EDIT MEDICATION MODAL
 // ══════════════════════════════
 function openAddMed() {
+  editingMedId   = null;
+  editingMedType = null;
+  $('modal-add-med-title').textContent = '新增用藥記錄';
   const t = nowTimeStr();
   $('ins-date').value  = todayStr();
   $('ins-time').value  = t;
   $('oral-date').value = todayStr();
   $('oral-time').value = t;
   insDosageVal = 4;
-  $('ins-dosage').textContent  = insDosageVal;
-  $('ins-name-custom').value   = '';
-  $('oral-name').value         = '';
-  $('oral-dosage').value       = '';
+  $('ins-dosage').textContent = insDosageVal;
+  $('ins-name-custom').value  = '';
+  $('oral-name').value        = '';
+  $('oral-dosage').value      = '';
   setChip('ins-name-chips', 'RYZODEG(諾胰得)');
   setChip('ins-category', '預混');
   setChip('ins-meal-time', 'breakfast');
@@ -548,7 +762,46 @@ function openAddMed() {
   $('modal-add-med').style.display = 'flex';
 }
 
-function closeAddMed() { $('modal-add-med').style.display = 'none'; }
+async function editMed(type, id) {
+  const store = type === 'insulin' ? 'insulin' : 'medications';
+  const r = await DB.get(store, id);
+  if (!r) return;
+  editingMedId   = id;
+  editingMedType = type;
+  $('modal-add-med-title').textContent = '修改用藥記錄';
+
+  if (type === 'insulin') {
+    $('ins-date').value = r.date;
+    $('ins-time').value = r.time || '';
+    const chipMatch = document.querySelector(`#ins-name-chips .chip[data-val="${r.name}"]`);
+    if (chipMatch) {
+      setChip('ins-name-chips', r.name);
+      $('ins-name-custom').value = '';
+    } else {
+      document.querySelectorAll('#ins-name-chips .chip').forEach(c => c.classList.remove('active'));
+      $('ins-name-custom').value = r.name;
+    }
+    setChip('ins-category', r.category || '');
+    insDosageVal = r.dosage || 4;
+    $('ins-dosage').textContent = insDosageVal;
+    setChip('ins-meal-time', r.meal_time || 'breakfast');
+    switchMedTab('insulin');
+  } else {
+    $('oral-date').value  = r.date;
+    $('oral-time').value  = r.time || '';
+    $('oral-name').value  = r.name || '';
+    $('oral-dosage').value = r.dosage || '';
+    setChip('oral-timing', r.timing || 'morning');
+    switchMedTab('oral');
+  }
+  $('modal-add-med').style.display = 'flex';
+}
+
+function closeAddMed() {
+  $('modal-add-med').style.display = 'none';
+  editingMedId   = null;
+  editingMedType = null;
+}
 
 function switchMedTab(tab) {
   medTab = tab;
@@ -562,7 +815,7 @@ async function saveMed() {
     const name = $('ins-name-custom').value.trim() || getChip('ins-name-chips');
     if (!name) { showToast('請選擇或輸入施打藥劑名稱'); return; }
     if (insDosageVal <= 0) { showToast('請輸入單位數量'); return; }
-    await DB.save('insulin', {
+    const record = {
       date:      $('ins-date').value,
       time:      $('ins-time').value,
       name,
@@ -570,21 +823,26 @@ async function saveMed() {
       dosage:    insDosageVal,
       unit:      'U',
       meal_time: getChip('ins-meal-time'),
-    });
+    };
+    if (editingMedId !== null && editingMedType === 'insulin') record.id = editingMedId;
+    await DB.save('insulin', record);
   } else {
     const name   = $('oral-name').value.trim();
     const dosage = $('oral-dosage').value.trim();
     if (!name) { showToast('請輸入藥物名稱'); return; }
-    await DB.save('medications', {
+    const record = {
       date:   $('oral-date').value,
       time:   $('oral-time').value,
       name, dosage,
       timing: getChip('oral-timing'),
-    });
+    };
+    if (editingMedId !== null && editingMedType === 'oral') record.id = editingMedId;
+    await DB.save('medications', record);
   }
   closeAddMed();
-  showToast('用藥記錄已儲存 ✓');
-  if (currentView === 'today') loadToday();
+  showToast(editingMedId !== null ? '用藥記錄已更新 ✓' : '用藥記錄已儲存 ✓');
+  if (currentView === 'today')   loadToday();
+  if (currentView === 'records') loadRecords();
 }
 
 // ══════════════════════════════
@@ -622,18 +880,74 @@ async function saveVisit() {
 }
 
 // ══════════════════════════════
+// PDF 匯出
+// ══════════════════════════════
+async function exportPDF() {
+  const endDate = todayStr();
+  const startDate = recordsDays > 0 ? daysAgo(recordsDays) : ($('range-start').value || daysAgo(30));
+  const endQ = recordsDays > 0 ? endDate : ($('range-end').value || endDate);
+
+  const [bsRecs, insRecs, medRecs] = await Promise.all([
+    DB.getAll('blood_sugar', 'date', IDBKeyRange.bound(startDate, endQ)),
+    DB.getAll('insulin', 'date', IDBKeyRange.bound(startDate, endQ)),
+    DB.getAll('medications', 'date', IDBKeyRange.bound(startDate, endQ)),
+  ]);
+
+  const allRecs = [
+    ...bsRecs.map(r => ({...r, _type:'bs'})),
+    ...insRecs.map(r => ({...r, _type:'insulin'})),
+    ...medRecs.map(r => ({...r, _type:'oral'})),
+  ].sort((a, b) => {
+    const da = (a.date||'') + 'T' + (a.time||'00:00');
+    const db = (b.date||'') + 'T' + (b.time||'00:00');
+    return da.localeCompare(db);
+  });
+
+  const groups = {};
+  for (const r of allRecs) { (groups[r.date] = groups[r.date]||[]).push(r); }
+
+  const pName = profile.name ? `  ${profile.name}` : '';
+  let content = `<h1>🩸 血糖記錄本${pName}</h1>
+<div class="sub">報表期間：${formatDate(startDate)} ～ ${formatDate(endQ)}　共 ${bsRecs.length} 筆血糖 · ${insRecs.length} 筆胰島素 · ${medRecs.length} 筆口服藥</div>`;
+
+  if (bsRecs.length) {
+    const vals = bsRecs.map(r=>r.value);
+    const avg = vals.reduce((s,v)=>s+v,0)/vals.length;
+    content += `<div class="summary">平均血糖：<b>${Math.round(avg*10)/10} mg/dL</b>　最低：${Math.min(...vals)} mg/dL　最高：${Math.max(...vals)} mg/dL</div>`;
+  }
+
+  for (const date of Object.keys(groups).sort()) {
+    content += `<div class="date-title">${formatDate(date)}</div>
+<table><thead><tr><th>類型</th><th>時間</th><th>內容</th><th>備註</th></tr></thead><tbody>`;
+    for (const r of groups[date]) {
+      if (r._type === 'bs') {
+        const col = bsColor(r.value, r.meal_type==='before');
+        const cls = col==='#FF3B30'?'hi':col==='#34C759'?'ok':'warn';
+        content += `<tr><td class="bs">🩸 血糖</td><td>${r.time||'—'}</td><td class="${cls}"><b>${r.value} mg/dL</b> ${r.meal_type==='before'?'飯前':'飯後'} ${MEAL_LABELS[r.meal_time]||''}</td><td>${r.notes||''}</td></tr>`;
+      } else if (r._type === 'insulin') {
+        content += `<tr><td class="ins">💉 胰島素</td><td>${r.time||'—'}</td><td>${r.name} ${r.category||''} <b>${r.dosage} U</b> ${MEAL_LABELS[r.meal_time]||''}</td><td></td></tr>`;
+      } else if (r._type === 'oral') {
+        content += `<tr><td class="oral">💊 口服藥</td><td>${r.time||'—'}</td><td>${r.name} ${r.dosage||''}</td><td></td></tr>`;
+      }
+    }
+    content += `</tbody></table>`;
+  }
+
+  $('print-area').innerHTML = content;
+  window.print();
+}
+
+// ══════════════════════════════
 // INIT
 // ══════════════════════════════
 async function init() {
   await DB.open();
   profile = await DB.get('profile', 'main') || {};
 
-  // Tab nav
   document.querySelectorAll('.tab-btn').forEach(btn =>
     btn.addEventListener('click', () => switchTab(btn.dataset.view))
   );
 
-  // FABs
   $('btn-add-bs').addEventListener('click', openAddBS);
   $('btn-add-med').addEventListener('click', openAddMed);
   $('btn-add-visit').addEventListener('click', openAddVisit);
@@ -690,6 +1004,16 @@ async function init() {
   });
   $('btn-range-search').addEventListener('click', loadRecords);
 
+  // 餐別篩選
+  document.querySelectorAll('#meal-filter .filter-chip').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#meal-filter .filter-chip').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      recordsMealFilter = this.dataset.meal;
+      loadRecords();
+    });
+  });
+
   // Stats period buttons
   document.querySelectorAll('#view-stats .range-btn').forEach(btn => {
     btn.addEventListener('click', function() {
@@ -700,17 +1024,24 @@ async function init() {
     });
   });
 
-  // Profile form
+  // 圖表類型
+  document.querySelectorAll('.chart-type-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.chart-type-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      statsChartType = this.dataset.chart;
+      loadStats();
+    });
+  });
+
   $('profile-form').addEventListener('submit', saveProfile);
 
-  // Close modal on backdrop click
   ['modal-add-bs','modal-add-med','modal-add-visit'].forEach(id => {
     $(id).addEventListener('click', e => {
       if (e.target.id === id) $(id).style.display = 'none';
     });
   });
 
-  // Service Worker
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(()=>{});
   }
