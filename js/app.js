@@ -1049,4 +1049,92 @@ async function init() {
   loadToday();
 }
 
+// ══════════════════════════════
+// 資料匯出 / 匯入
+// ══════════════════════════════
+async function exportData() {
+  const [bloodSugar, insulin, medications, doctorVisits, profileData] = await Promise.all([
+    DB.getAll('blood_sugar'),
+    DB.getAll('insulin'),
+    DB.getAll('medications'),
+    DB.getAll('doctor_visits'),
+    DB.get('profile', 'main'),
+  ]);
+
+  const data = {
+    _version: 1,
+    _exported: new Date().toISOString(),
+    profile:       profileData || null,
+    blood_sugar:   bloodSugar,
+    insulin:       insulin,
+    medications:   medications,
+    doctor_visits: doctorVisits,
+  };
+
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const dateStr = todayStr().replace(/-/g, '');
+  a.href     = url;
+  a.download = `血糖記錄_${dateStr}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('資料匯出完成 ✓');
+}
+
+async function importData(input) {
+  const file = input.files[0];
+  if (!file) return;
+  input.value = '';
+
+  const text = await file.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    showToast('⚠️ 檔案格式錯誤，請選擇正確的 JSON 檔案');
+    return;
+  }
+
+  if (!data._version || !data.blood_sugar) {
+    showToast('⚠️ 不是有效的血糖記錄備份檔');
+    return;
+  }
+
+  const bsCount  = data.blood_sugar?.length  || 0;
+  const insCount = data.insulin?.length       || 0;
+  const medCount = data.medications?.length   || 0;
+  const visCount = data.doctor_visits?.length || 0;
+
+  if (!confirm(`確定要匯入以下資料嗎？\n\n血糖記錄：${bsCount} 筆\n胰島素：${insCount} 筆\n口服藥：${medCount} 筆\n就診記錄：${visCount} 筆\n\n（將與現有資料合併，不會刪除已有記錄）`)) return;
+
+  let imported = 0;
+
+  // 匯入時去掉舊 id，讓 IndexedDB 自動產生新 id（避免衝突）
+  const saveAll = async (store, records) => {
+    for (const r of (records || [])) {
+      const rec = {...r};
+      delete rec.id;
+      delete rec.created;
+      delete rec.updated;
+      await DB.save(store, rec);
+      imported++;
+    }
+  };
+
+  await saveAll('blood_sugar',   data.blood_sugar);
+  await saveAll('insulin',       data.insulin);
+  await saveAll('medications',   data.medications);
+  await saveAll('doctor_visits', data.doctor_visits);
+
+  if (data.profile) {
+    await DB.save('profile', data.profile);
+    profile = data.profile;
+  }
+
+  showToast(`匯入完成：${imported} 筆記錄 ✓`);
+  loadView(currentView);
+}
+
 document.addEventListener('DOMContentLoaded', init);

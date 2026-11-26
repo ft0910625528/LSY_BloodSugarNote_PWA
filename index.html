@@ -201,6 +201,29 @@
         </div>
         <button type="submit" class="btn-save">儲存設定</button>
       </form>
+
+      <div class="settings-section" style="margin-top:8px">
+        <div class="settings-section-title">資料管理</div>
+        <div class="data-mgmt-card">
+          <div class="data-mgmt-row">
+            <div class="data-mgmt-info">
+              <div class="data-mgmt-label">📤 匯出資料</div>
+              <div class="data-mgmt-desc">將所有記錄備份為 JSON 檔案</div>
+            </div>
+            <button class="btn-data-action" onclick="exportData()">匯出</button>
+          </div>
+          <div class="data-mgmt-divider"></div>
+          <div class="data-mgmt-row">
+            <div class="data-mgmt-info">
+              <div class="data-mgmt-label">📥 匯入資料</div>
+              <div class="data-mgmt-desc">從 JSON 檔案還原或搬移記錄</div>
+            </div>
+            <button class="btn-data-action" onclick="document.getElementById('import-file').click()">匯入</button>
+          </div>
+        </div>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(this)">
+      </div>
+
       <div class="bottom-pad"></div>
     </div>
   </div>
