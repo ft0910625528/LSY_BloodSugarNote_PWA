@@ -1,4 +1,4 @@
-const CACHE = 'bloodsugar-v5';
+const CACHE = 'bloodsugar-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -36,7 +36,17 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const url = e.request.url;
-  if (SKIP_CACHE.some(h => url.includes(h))) return; // 讓 Firebase 請求直通
+  if (SKIP_CACHE.some(h => url.includes(h))) return;
+
+  // index.html 用 network-first，確保設定更新能即時生效
+  if (url.endsWith('/') || url.includes('index.html')) {
+    e.respondWith(
+      fetch(e.request, { cache: 'no-store' })
+        .catch(() => caches.match(e.request))
+    );
+    return;
+  }
+
   e.respondWith(
     caches.match(e.request).then(cached => cached || fetch(e.request))
   );
