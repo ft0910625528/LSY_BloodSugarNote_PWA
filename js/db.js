@@ -1,86 +1,103 @@
 /* ═══════════════════════════════
-   db.js — IndexedDB 封裝 (血糖記錄本)
+   db.js — Firebase Firestore 資料存取層
+   多使用者，每位用戶資料獨立儲存於 /users/{uid}/...
 ═══════════════════════════════ */
 const DB = (() => {
-  const DB_NAME = 'BloodSugarDB';
-  const DB_VER  = 1;
-  let _db = null;
+  let _auth = null;
+  let _db   = null;
+
+  function uid() {
+    const u = _auth && _auth.currentUser;
+    if (!u) throw new Error('尚未登入');
+    return u.uid;
+  }
+
+  function userCol(store) {
+    return _db.collection('users').doc(uid()).collection(store);
+  }
 
   function open() {
-    return new Promise((resolve, reject) => {
-      if (_db) return resolve(_db);
-      const req = indexedDB.open(DB_NAME, DB_VER);
-      req.onupgradeneeded = e => {
-        const db = e.target.result;
+    return Promise.resolve(); // Firestore 由 Firebase SDK 管理連線
+  }
 
-        if (!db.objectStoreNames.contains('profile')) {
-          db.createObjectStore('profile', { keyPath: 'id' });
-        }
-        if (!db.objectStoreNames.contains('blood_sugar')) {
-          const bs = db.createObjectStore('blood_sugar', { keyPath: 'id', autoIncrement: true });
-          bs.createIndex('date', 'date', { unique: false });
-        }
-        if (!db.objectStoreNames.contains('insulin')) {
-          const ins = db.createObjectStore('insulin', { keyPath: 'id', autoIncrement: true });
-          ins.createIndex('date', 'date', { unique: false });
-        }
-        if (!db.objectStoreNames.contains('medications')) {
-          const med = db.createObjectStore('medications', { keyPath: 'id', autoIncrement: true });
-          med.createIndex('date', 'date', { unique: false });
-        }
-        if (!db.objectStoreNames.contains('doctor_visits')) {
-          const vis = db.createObjectStore('doctor_visits', { keyPath: 'id', autoIncrement: true });
-          vis.createIndex('visit_date', 'visit_date', { unique: false });
-        }
-      };
-      req.onsuccess = e => { _db = e.target.result; resolve(_db); };
-      req.onerror   = e => reject(e.target.error);
-    });
+  /* 將 IDBKeyRange 轉換為 Firestore 查詢條件 */
+  function _applyRange(query, field, range) {
+    if (!range) return query;
+    if (range.lower === range.upper) {
+      return query.where(field, '==', range.lower);
+    }
+    if (range.lower !== undefined) query = query.where(field, '>=', range.lower);
+    if (range.upper !== undefined) query = query.where(field, '<=', range.upper);
+    return query;
   }
 
   async function getAll(store, indexName, range) {
-    await open();
-    return new Promise((resolve, reject) => {
-      const s = _db.transaction(store, 'readonly').objectStore(store);
-      const req = (indexName && range !== undefined)
-        ? s.index(indexName).getAll(range)
-        : s.getAll();
-      req.onsuccess = () => resolve(req.result);
-      req.onerror   = e => reject(e.target.error);
-    });
+    if (store === 'profile') {
+      const doc = await _db.collection('users').doc(uid()).get();
+      const p = doc.exists && doc.data() && doc.data().profile;
+      return p ? [{ ...p, id: 'main' }] : [];
+    }
+
+    let q = userCol(store);
+    if (indexName && range !== undefined) {
+      q = _applyRange(q, indexName, range);
+    }
+
+    const snap = await q.get();
+    return snap.docs.map(d => ({ ...d.data(), id: d.id }));
   }
 
   async function get(store, id) {
-    await open();
-    return new Promise((resolve, reject) => {
-      const req = _db.transaction(store, 'readonly').objectStore(store).get(id);
-      req.onsuccess = () => resolve(req.result);
-      req.onerror   = e => reject(e.target.error);
-    });
+    if (store === 'profile') {
+      const doc = await _db.collection('users').doc(uid()).get();
+      const p = doc.exists && doc.data() && doc.data().profile;
+      return p ? { ...p, id: 'main' } : null;
+    }
+
+    const docRef = userCol(store).doc(String(id));
+    const doc = await docRef.get();
+    return doc.exists ? { ...doc.data(), id: doc.id } : null;
   }
 
   async function save(store, record) {
-    await open();
-    record.updated = Date.now();
-    if (!record.created) record.created = Date.now();
-    return new Promise((resolve, reject) => {
-      const s = _db.transaction(store, 'readwrite').objectStore(store);
-      const isNew = !record.id;
-      if (isNew) delete record.id;
-      const req = isNew ? s.add(record) : s.put(record);
-      req.onsuccess = () => { record.id = req.result; resolve(record); };
-      req.onerror   = e => reject(e.target.error);
-    });
+    const now = Date.now();
+
+    if (store === 'profile') {
+      const { id: _id, ...data } = record;
+      await _db.collection('users').doc(uid()).set({ profile: data }, { merge: true });
+      return { ...record, id: 'main' };
+    }
+
+    const { id, ...data } = record;
+    data.updated = now;
+    if (!data.created) data.created = now;
+
+    const col = userCol(store);
+    if (id) {
+      await col.doc(String(id)).set(data);
+      return { ...data, id };
+    } else {
+      const ref = await col.add(data);
+      return { ...data, id: ref.id };
+    }
   }
 
   async function remove(store, id) {
-    await open();
-    return new Promise((resolve, reject) => {
-      const req = _db.transaction(store, 'readwrite').objectStore(store).delete(id);
-      req.onsuccess = () => resolve();
-      req.onerror   = e => reject(e.target.error);
-    });
+    if (store === 'profile') return;
+    await userCol(store).doc(String(id)).delete();
   }
 
-  return { open, getAll, get, save, remove };
+  /* 由 auth.js 在 Firebase 初始化後呼叫 */
+  function init(auth, firestore) {
+    _auth = auth;
+    _db   = firestore;
+    _db.enablePersistence({ synchronizeTabs: true })
+      .catch(err => {
+        if (err.code !== 'failed-precondition' && err.code !== 'unimplemented') {
+          console.warn('Firestore offline persistence unavailable:', err.code);
+        }
+      });
+  }
+
+  return { init, open, getAll, get, save, remove };
 })();

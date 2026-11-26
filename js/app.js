@@ -21,6 +21,7 @@ let editingBSId = null;
 let editingMedId = null;
 let editingMedType = null;
 let statsChartType = 'line';
+let _appInitialized = false;
 
 // ── Helpers ──
 function todayStr() {
@@ -176,8 +177,8 @@ async function loadToday() {
         </div>
         <div class="record-actions">
           <span class="status-pill" style="background:${col}">${lbl}</span>
-          <button class="record-edit-btn" onclick="editBS(${r.id})">✏️</button>
-          <button class="record-delete-btn" onclick="deleteBSRecord(${r.id})">🗑</button>
+          <button class="record-edit-btn" onclick="editBS('${r.id}')">✏️</button>
+          <button class="record-delete-btn" onclick="deleteBSRecord('${r.id}')">🗑</button>
         </div>
       </div>`;
     }
@@ -194,8 +195,8 @@ async function loadToday() {
           <div class="insulin-dose">${r.dosage} U${r.time ? '  ·  ' + r.time : ''}${r.meal_time ? '  ·  ' + (MEAL_LABELS[r.meal_time]||r.meal_time) : ''}</div>
         </div>
         <div class="record-actions-sm">
-          <button class="record-edit-btn" onclick="editMed('insulin',${r.id})">✏️</button>
-          <button class="record-delete-btn" onclick="deleteMedRecord('insulin',${r.id})">🗑</button>
+          <button class="record-edit-btn" onclick="editMed('insulin','${r.id}')">✏️</button>
+          <button class="record-delete-btn" onclick="deleteMedRecord('insulin','${r.id}')">🗑</button>
         </div>
       </div>`;
     }
@@ -298,8 +299,8 @@ function renderRecordCard(r) {
       </div>
       <div class="record-actions">
         <span class="status-pill" style="background:${col}">${bsLabel(r.value,r.meal_type==='before')}</span>
-        <button class="record-edit-btn" onclick="editBS(${r.id})">✏️</button>
-        <button class="record-delete-btn" onclick="deleteBSRecord(${r.id})">🗑</button>
+        <button class="record-edit-btn" onclick="editBS('${r.id}')">✏️</button>
+        <button class="record-delete-btn" onclick="deleteBSRecord('${r.id}')">🗑</button>
       </div>
     </div>`;
   }
@@ -312,8 +313,8 @@ function renderRecordCard(r) {
         <div class="record-notes">${r.dosage} U${r.meal_time?' · '+(MEAL_LABELS[r.meal_time]||r.meal_time):''}</div>
       </div>
       <div class="record-actions">
-        <button class="record-edit-btn" onclick="editMed('insulin',${r.id})">✏️</button>
-        <button class="record-delete-btn" onclick="deleteMedRecord('insulin',${r.id})">🗑</button>
+        <button class="record-edit-btn" onclick="editMed('insulin','${r.id}')">✏️</button>
+        <button class="record-delete-btn" onclick="deleteMedRecord('insulin','${r.id}')">🗑</button>
       </div>
     </div>`;
   }
@@ -326,8 +327,8 @@ function renderRecordCard(r) {
         ${r.dosage?`<div class="record-notes">${r.dosage}</div>`:''}
       </div>
       <div class="record-actions">
-        <button class="record-edit-btn" onclick="editMed('oral',${r.id})">✏️</button>
-        <button class="record-delete-btn" onclick="deleteMedRecord('oral',${r.id})">🗑</button>
+        <button class="record-edit-btn" onclick="editMed('oral','${r.id}')">✏️</button>
+        <button class="record-delete-btn" onclick="deleteMedRecord('oral','${r.id}')">🗑</button>
       </div>
     </div>`;
   }
@@ -618,7 +619,7 @@ async function loadVisits() {
     <div class="visit-card">
       <div class="visit-card-header">
         🏥 ${formatDate(v.visit_date)}${v.doctor?' · '+v.doctor+' 醫師':''}
-        <button class="visit-delete-btn" onclick="deleteVisit(${v.id})">🗑</button>
+        <button class="visit-delete-btn" onclick="deleteVisit('${v.id}')">🗑</button>
       </div>
       ${(v.hba1c||v.weight||v.bp_sys) ? `<div class="visit-metrics">
         ${v.hba1c?`<div class="visit-metric"><div class="visit-metric-label">HbA1c</div><div class="visit-metric-val">${v.hba1c}%</div></div>`:''}
@@ -944,6 +945,9 @@ async function init() {
   await DB.open();
   profile = await DB.get('profile', 'main') || {};
 
+  if (_appInitialized) { loadToday(); return; }
+  _appInitialized = true;
+
   document.querySelectorAll('.tab-btn').forEach(btn =>
     btn.addEventListener('click', () => switchTab(btn.dataset.view))
   );
@@ -1137,4 +1141,4 @@ async function importData(input) {
   loadView(currentView);
 }
 
-document.addEventListener('DOMContentLoaded', init);
+/* init() 由 auth.js 在登入後呼叫 */

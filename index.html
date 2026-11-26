@@ -14,13 +14,48 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<div id="app">
+
+<!-- ════ 登入畫面 ════ -->
+<div id="login-screen" class="login-screen" style="display:flex">
+  <div class="login-container">
+    <div class="login-logo">🩸</div>
+    <div class="login-title">血糖記錄本</div>
+    <div class="login-subtitle">每位用戶專屬記錄，跨裝置同步</div>
+    <div id="login-error" class="login-error" style="display:none"></div>
+    <div id="login-setup-note" class="login-setup-note" style="display:none">
+      ⚙️ 尚未完成 Firebase 設定<br>
+      <small>請編輯 <code>js/firebase-config.js</code>，填入您的 Firebase 專案資訊</small>
+    </div>
+    <div class="form-group" style="width:100%">
+      <label>帳號</label>
+      <input type="text" id="login-username" placeholder="英文帳號（字母/數字）"
+             autocapitalize="none" autocomplete="username" inputmode="email">
+    </div>
+    <div class="form-group" style="width:100%">
+      <label>密碼</label>
+      <input type="password" id="login-password" placeholder="至少 6 個字元"
+             autocomplete="current-password">
+    </div>
+    <button class="btn-login" id="btn-login" onclick="loginUser()">登入</button>
+    <button class="btn-register" id="btn-register" onclick="registerUser()">首次使用？建立帳號</button>
+  </div>
+</div>
+
+<div id="app" style="display:none">
 
   <!-- NAV BAR -->
   <header class="nav-bar">
-    <div class="nav-btn-icon" style="min-width:40px"></div>
+    <div class="nav-btn-icon" style="min-width:40px;display:flex;align-items:center;justify-content:center">
+      <span id="nav-user" class="nav-user-name"></span>
+    </div>
     <div class="nav-title" id="nav-title">今日記錄</div>
-    <div class="nav-btn-icon" style="min-width:40px"></div>
+    <div class="nav-btn-icon nav-logout-btn" style="min-width:40px" onclick="logoutUser()" title="登出">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
+        <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
+        <polyline points="16 17 21 12 16 7"/>
+        <line x1="21" y1="12" x2="9" y2="12"/>
+      </svg>
+    </div>
   </header>
 
   <!-- ════ VIEW: 今日記錄 ════ -->
@@ -465,7 +500,12 @@
 <!-- Toast -->
 <div id="toast" class="toast" style="display:none"></div>
 
+<script src="js/firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="js/db.js"></script>
 <script src="js/app.js"></script>
+<script src="js/auth.js"></script>
 </body>
 </html>
