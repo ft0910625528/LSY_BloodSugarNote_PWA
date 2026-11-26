@@ -23,7 +23,7 @@
    }
 ══════════════════════════════════════════════════════ */
 
-const FIREBASE_CONFIG = {
+var FIREBASE_CONFIG = {
   apiKey:            "AIzaSyB7TB9ENUUgDIQnNT-XgMHxe0MWpbQwf58",
   authDomain:        "lsy-bloodsugar.firebaseapp.com",
   projectId:         "lsy-bloodsugar",
