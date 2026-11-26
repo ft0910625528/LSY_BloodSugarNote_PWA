@@ -1,4 +1,4 @@
-const CACHE = 'bloodsugar-v6';
+const CACHE = 'bloodsugar-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -28,9 +28,14 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then(clients => {
+        // 新版 SW 接管後強制重載，確保頁面取得最新 index.html
+        clients.forEach(c => c.navigate(c.url));
+      })
   );
 });
 
