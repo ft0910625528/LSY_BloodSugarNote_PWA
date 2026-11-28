@@ -101,21 +101,30 @@
         <input type="date" id="range-end">
         <button id="btn-range-search">查詢</button>
       </div>
-      <div class="filter-bar">
-        <div class="filter-chips" id="meal-filter">
-          <button class="filter-chip active" data-meal="all">全天</button>
-          <button class="filter-chip" data-meal="breakfast">早</button>
-          <button class="filter-chip" data-meal="lunch">中</button>
-          <button class="filter-chip" data-meal="dinner">晚</button>
-          <button class="filter-chip" data-meal="bedtime">睡前</button>
+      <div class="records-filters">
+        <div class="filter-row">
+          <div class="filter-chips" id="record-type-filter">
+            <button class="filter-chip active" data-rtype="all">全部</button>
+            <button class="filter-chip" data-rtype="bs">血糖</button>
+            <button class="filter-chip" data-rtype="med">用藥</button>
+          </div>
+          <button class="btn-pdf" onclick="exportPDF()">📄 PDF</button>
         </div>
-        <button class="btn-pdf" onclick="exportPDF()">📄 PDF</button>
-      </div>
-      <div class="filter-bar filter-bar-type">
-        <div class="filter-chips" id="meal-type-filter">
-          <button class="filter-chip active" data-type="all">飯前+後</button>
-          <button class="filter-chip" data-type="before">飯前</button>
-          <button class="filter-chip" data-type="after">飯後</button>
+        <div class="filter-row" id="meal-filter-row">
+          <div class="filter-chips" id="meal-filter">
+            <button class="filter-chip active" data-meal="all">全天</button>
+            <button class="filter-chip" data-meal="breakfast">早</button>
+            <button class="filter-chip" data-meal="lunch">中</button>
+            <button class="filter-chip" data-meal="dinner">晚</button>
+            <button class="filter-chip" data-meal="bedtime">睡前</button>
+          </div>
+        </div>
+        <div class="filter-row" id="meal-type-filter-row">
+          <div class="filter-chips" id="meal-type-filter">
+            <button class="filter-chip active" data-type="all">飯前+後</button>
+            <button class="filter-chip" data-type="before">飯前</button>
+            <button class="filter-chip" data-type="after">飯後</button>
+          </div>
         </div>
       </div>
       <div class="stat-cards" id="records-stats"></div>

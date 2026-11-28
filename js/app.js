@@ -16,10 +16,11 @@ let recordsDays = 7;
 let statsPeriod = 'week';
 let insDosageVal = 4;
 let medTab = 'insulin';
-let recordsMealFilter = 'all';
+let recordsTypeFilter    = 'all';   // all / bs / med
+let recordsMealFilter    = 'all';
 let recordsMealTypeFilter = 'all';
-let statsMealFilter = 'all';
-let statsMealTypeFilter = 'all';
+let statsMealFilter      = 'all';
+let statsMealTypeFilter  = 'all';
 let editingBSId = null;
 let editingMedId = null;
 let editingMedType = null;
@@ -240,13 +241,16 @@ async function loadRecords() {
     DB.getAll('medications', 'date', IDBKeyRange.bound(startDate, endQ)),
   ]);
 
+  const rtf = recordsTypeFilter;
   const mf  = recordsMealFilter;
   const mtf = recordsMealTypeFilter;
-  const filteredBS = bsRecs
+
+  const filteredBS = (rtf === 'med') ? [] : bsRecs
     .filter(r => mf  === 'all' || r.meal_time === mf)
     .filter(r => mtf === 'all' || r.meal_type === mtf);
-  const filteredIns = insRecs.filter(r => mf === 'all' || r.meal_time === mf);
-  const filteredMed = mf === 'all' ? medRecs : [];
+  const filteredIns = (rtf === 'bs') ? [] :
+    insRecs.filter(r => mf === 'all' || r.meal_time === mf);
+  const filteredMed = (rtf === 'bs' || mf !== 'all') ? [] : medRecs;
 
   // Stats
   const statsEl = $('records-stats');
@@ -1017,7 +1021,19 @@ async function init() {
   });
   $('btn-range-search').addEventListener('click', loadRecords);
 
-  // 餐別篩選（記錄明細）
+  // 記錄明細：記錄類別（全部/血糖/用藥）
+  document.querySelectorAll('#record-type-filter .filter-chip').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#record-type-filter .filter-chip').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      recordsTypeFilter = this.dataset.rtype;
+      // 選用藥時隱藏飯前/飯後
+      $('meal-type-filter-row').style.display = recordsTypeFilter === 'med' ? 'none' : '';
+      loadRecords();
+    });
+  });
+
+  // 記錄明細：餐別
   document.querySelectorAll('#meal-filter .filter-chip').forEach(btn => {
     btn.addEventListener('click', function() {
       document.querySelectorAll('#meal-filter .filter-chip').forEach(b => b.classList.remove('active'));
@@ -1027,7 +1043,7 @@ async function init() {
     });
   });
 
-  // 飯前/飯後篩選（記錄明細）
+  // 記錄明細：飯前/飯後
   document.querySelectorAll('#meal-type-filter .filter-chip').forEach(btn => {
     btn.addEventListener('click', function() {
       document.querySelectorAll('#meal-type-filter .filter-chip').forEach(b => b.classList.remove('active'));
@@ -1037,7 +1053,7 @@ async function init() {
     });
   });
 
-  // 餐別篩選（統計分析）
+  // 統計分析：餐別
   document.querySelectorAll('#stats-meal-filter .filter-chip').forEach(btn => {
     btn.addEventListener('click', function() {
       document.querySelectorAll('#stats-meal-filter .filter-chip').forEach(b => b.classList.remove('active'));
@@ -1047,7 +1063,7 @@ async function init() {
     });
   });
 
-  // 飯前/飯後篩選（統計分析）
+  // 統計分析：飯前/飯後
   document.querySelectorAll('#stats-meal-type-filter .filter-chip').forEach(btn => {
     btn.addEventListener('click', function() {
       document.querySelectorAll('#stats-meal-type-filter .filter-chip').forEach(b => b.classList.remove('active'));
