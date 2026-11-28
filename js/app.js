@@ -228,6 +228,41 @@ async function deleteMedRecord(type, id) {
 }
 
 // ══════════════════════════════
+// FILTER ONCLICK HANDLERS
+// ══════════════════════════════
+function onRecordTypeClick(btn) {
+  document.querySelectorAll('#record-type-filter .filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  recordsTypeFilter = btn.dataset.rtype;
+  document.getElementById('meal-type-filter-row').style.display = recordsTypeFilter === 'med' ? 'none' : '';
+  loadRecords();
+}
+function onMealFilterClick(btn) {
+  document.querySelectorAll('#meal-filter .filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  recordsMealFilter = btn.dataset.meal;
+  loadRecords();
+}
+function onMealTypeFilterClick(btn) {
+  document.querySelectorAll('#meal-type-filter .filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  recordsMealTypeFilter = btn.dataset.type;
+  loadRecords();
+}
+function onStatsMealFilterClick(btn) {
+  document.querySelectorAll('#stats-meal-filter .filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  statsMealFilter = btn.dataset.meal;
+  loadStats();
+}
+function onStatsMealTypeFilterClick(btn) {
+  document.querySelectorAll('#stats-meal-type-filter .filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  statsMealTypeFilter = btn.dataset.type;
+  loadStats();
+}
+
+// ══════════════════════════════
 // RECORDS VIEW
 // ══════════════════════════════
 async function loadRecords() {
@@ -1021,57 +1056,7 @@ async function init() {
   });
   $('btn-range-search').addEventListener('click', loadRecords);
 
-  // 記錄明細：記錄類別（全部/血糖/用藥）
-  document.querySelectorAll('#record-type-filter .filter-chip').forEach(btn => {
-    btn.addEventListener('click', function() {
-      document.querySelectorAll('#record-type-filter .filter-chip').forEach(b => b.classList.remove('active'));
-      this.classList.add('active');
-      recordsTypeFilter = this.dataset.rtype;
-      // 選用藥時隱藏飯前/飯後
-      $('meal-type-filter-row').style.display = recordsTypeFilter === 'med' ? 'none' : '';
-      loadRecords();
-    });
-  });
-
-  // 記錄明細：餐別
-  document.querySelectorAll('#meal-filter .filter-chip').forEach(btn => {
-    btn.addEventListener('click', function() {
-      document.querySelectorAll('#meal-filter .filter-chip').forEach(b => b.classList.remove('active'));
-      this.classList.add('active');
-      recordsMealFilter = this.dataset.meal;
-      loadRecords();
-    });
-  });
-
-  // 記錄明細：飯前/飯後
-  document.querySelectorAll('#meal-type-filter .filter-chip').forEach(btn => {
-    btn.addEventListener('click', function() {
-      document.querySelectorAll('#meal-type-filter .filter-chip').forEach(b => b.classList.remove('active'));
-      this.classList.add('active');
-      recordsMealTypeFilter = this.dataset.type;
-      loadRecords();
-    });
-  });
-
-  // 統計分析：餐別
-  document.querySelectorAll('#stats-meal-filter .filter-chip').forEach(btn => {
-    btn.addEventListener('click', function() {
-      document.querySelectorAll('#stats-meal-filter .filter-chip').forEach(b => b.classList.remove('active'));
-      this.classList.add('active');
-      statsMealFilter = this.dataset.meal;
-      loadStats();
-    });
-  });
-
-  // 統計分析：飯前/飯後
-  document.querySelectorAll('#stats-meal-type-filter .filter-chip').forEach(btn => {
-    btn.addEventListener('click', function() {
-      document.querySelectorAll('#stats-meal-type-filter .filter-chip').forEach(b => b.classList.remove('active'));
-      this.classList.add('active');
-      statsMealTypeFilter = this.dataset.type;
-      loadStats();
-    });
-  });
+  // 篩選按鈕改用 onclick 直接綁定（見各按鈕的 onclick 屬性）
 
   // Stats period buttons
   document.querySelectorAll('#view-stats .range-btn').forEach(btn => {

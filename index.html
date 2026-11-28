@@ -104,26 +104,26 @@
       <div class="records-filters">
         <div class="filter-row">
           <div class="filter-chips" id="record-type-filter">
-            <button class="filter-chip active" data-rtype="all">全部</button>
-            <button class="filter-chip" data-rtype="bs">血糖</button>
-            <button class="filter-chip" data-rtype="med">用藥</button>
+            <button class="filter-chip active" data-rtype="all" onclick="onRecordTypeClick(this)">全部</button>
+            <button class="filter-chip" data-rtype="bs" onclick="onRecordTypeClick(this)">血糖</button>
+            <button class="filter-chip" data-rtype="med" onclick="onRecordTypeClick(this)">用藥</button>
           </div>
           <button class="btn-pdf" onclick="exportPDF()">📄 PDF</button>
         </div>
         <div class="filter-row" id="meal-filter-row">
           <div class="filter-chips" id="meal-filter">
-            <button class="filter-chip active" data-meal="all">全天</button>
-            <button class="filter-chip" data-meal="breakfast">早</button>
-            <button class="filter-chip" data-meal="lunch">中</button>
-            <button class="filter-chip" data-meal="dinner">晚</button>
-            <button class="filter-chip" data-meal="bedtime">睡前</button>
+            <button class="filter-chip active" data-meal="all" onclick="onMealFilterClick(this)">全天</button>
+            <button class="filter-chip" data-meal="breakfast" onclick="onMealFilterClick(this)">早</button>
+            <button class="filter-chip" data-meal="lunch" onclick="onMealFilterClick(this)">中</button>
+            <button class="filter-chip" data-meal="dinner" onclick="onMealFilterClick(this)">晚</button>
+            <button class="filter-chip" data-meal="bedtime" onclick="onMealFilterClick(this)">睡前</button>
           </div>
         </div>
         <div class="filter-row" id="meal-type-filter-row">
           <div class="filter-chips" id="meal-type-filter">
-            <button class="filter-chip active" data-type="all">飯前+後</button>
-            <button class="filter-chip" data-type="before">飯前</button>
-            <button class="filter-chip" data-type="after">飯後</button>
+            <button class="filter-chip active" data-type="all" onclick="onMealTypeFilterClick(this)">飯前+後</button>
+            <button class="filter-chip" data-type="before" onclick="onMealTypeFilterClick(this)">飯前</button>
+            <button class="filter-chip" data-type="after" onclick="onMealTypeFilterClick(this)">飯後</button>
           </div>
         </div>
       </div>
@@ -141,18 +141,22 @@
         <button class="range-btn" data-period="month">本月</button>
         <button class="range-btn" data-period="3month">三個月</button>
       </div>
-      <div class="filter-bar filter-bar-stats">
-        <div class="filter-chips" id="stats-meal-filter">
-          <button class="filter-chip active" data-meal="all">全部</button>
-          <button class="filter-chip" data-meal="breakfast">早</button>
-          <button class="filter-chip" data-meal="lunch">中</button>
-          <button class="filter-chip" data-meal="dinner">晚</button>
-          <button class="filter-chip" data-meal="bedtime">睡前</button>
+      <div class="records-filters" style="margin-top:4px">
+        <div class="filter-row">
+          <div class="filter-chips" id="stats-meal-filter">
+            <button class="filter-chip active" data-meal="all" onclick="onStatsMealFilterClick(this)">全部</button>
+            <button class="filter-chip" data-meal="breakfast" onclick="onStatsMealFilterClick(this)">早</button>
+            <button class="filter-chip" data-meal="lunch" onclick="onStatsMealFilterClick(this)">中</button>
+            <button class="filter-chip" data-meal="dinner" onclick="onStatsMealFilterClick(this)">晚</button>
+            <button class="filter-chip" data-meal="bedtime" onclick="onStatsMealFilterClick(this)">睡前</button>
+          </div>
         </div>
-        <div class="filter-chips" id="stats-meal-type-filter">
-          <button class="filter-chip active" data-type="all">飯前+後</button>
-          <button class="filter-chip" data-type="before">飯前</button>
-          <button class="filter-chip" data-type="after">飯後</button>
+        <div class="filter-row">
+          <div class="filter-chips" id="stats-meal-type-filter">
+            <button class="filter-chip active" data-type="all" onclick="onStatsMealTypeFilterClick(this)">飯前+後</button>
+            <button class="filter-chip" data-type="before" onclick="onStatsMealTypeFilterClick(this)">飯前</button>
+            <button class="filter-chip" data-type="after" onclick="onStatsMealTypeFilterClick(this)">飯後</button>
+          </div>
         </div>
       </div>
       <div class="chart-card">
