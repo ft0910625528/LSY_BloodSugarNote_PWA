@@ -17,6 +17,9 @@ let statsPeriod = 'week';
 let insDosageVal = 4;
 let medTab = 'insulin';
 let recordsMealFilter = 'all';
+let recordsMealTypeFilter = 'all';
+let statsMealFilter = 'all';
+let statsMealTypeFilter = 'all';
 let editingBSId = null;
 let editingMedId = null;
 let editingMedType = null;
@@ -237,9 +240,12 @@ async function loadRecords() {
     DB.getAll('medications', 'date', IDBKeyRange.bound(startDate, endQ)),
   ]);
 
-  const mf = recordsMealFilter;
-  const filteredBS  = mf === 'all' ? bsRecs  : bsRecs.filter(r => r.meal_time === mf);
-  const filteredIns = mf === 'all' ? insRecs : insRecs.filter(r => r.meal_time === mf);
+  const mf  = recordsMealFilter;
+  const mtf = recordsMealTypeFilter;
+  const filteredBS = bsRecs
+    .filter(r => mf  === 'all' || r.meal_time === mf)
+    .filter(r => mtf === 'all' || r.meal_type === mtf);
+  const filteredIns = insRecs.filter(r => mf === 'all' || r.meal_time === mf);
   const filteredMed = mf === 'all' ? medRecs : [];
 
   // Stats
@@ -342,7 +348,10 @@ async function loadStats() {
   const endDate = todayStr();
   const days = statsPeriod === 'week' ? 6 : statsPeriod === 'month' ? 29 : 89;
   const startDate = daysAgo(days);
-  const records = await DB.getAll('blood_sugar', 'date', IDBKeyRange.bound(startDate, endDate));
+  const all = await DB.getAll('blood_sugar', 'date', IDBKeyRange.bound(startDate, endDate));
+  const records = all
+    .filter(r => statsMealFilter   === 'all' || r.meal_time === statsMealFilter)
+    .filter(r => statsMealTypeFilter === 'all' || r.meal_type === statsMealTypeFilter);
   drawChart(records);
   renderMealStats(records);
   renderAISuggestion(records);
@@ -1008,13 +1017,43 @@ async function init() {
   });
   $('btn-range-search').addEventListener('click', loadRecords);
 
-  // 餐別篩選
+  // 餐別篩選（記錄明細）
   document.querySelectorAll('#meal-filter .filter-chip').forEach(btn => {
     btn.addEventListener('click', function() {
       document.querySelectorAll('#meal-filter .filter-chip').forEach(b => b.classList.remove('active'));
       this.classList.add('active');
       recordsMealFilter = this.dataset.meal;
       loadRecords();
+    });
+  });
+
+  // 飯前/飯後篩選（記錄明細）
+  document.querySelectorAll('#meal-type-filter .filter-chip').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#meal-type-filter .filter-chip').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      recordsMealTypeFilter = this.dataset.type;
+      loadRecords();
+    });
+  });
+
+  // 餐別篩選（統計分析）
+  document.querySelectorAll('#stats-meal-filter .filter-chip').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#stats-meal-filter .filter-chip').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      statsMealFilter = this.dataset.meal;
+      loadStats();
+    });
+  });
+
+  // 飯前/飯後篩選（統計分析）
+  document.querySelectorAll('#stats-meal-type-filter .filter-chip').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#stats-meal-type-filter .filter-chip').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      statsMealTypeFilter = this.dataset.type;
+      loadStats();
     });
   });
 

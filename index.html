@@ -111,6 +111,13 @@
         </div>
         <button class="btn-pdf" onclick="exportPDF()">📄 PDF</button>
       </div>
+      <div class="filter-bar filter-bar-type">
+        <div class="filter-chips" id="meal-type-filter">
+          <button class="filter-chip active" data-type="all">飯前+後</button>
+          <button class="filter-chip" data-type="before">飯前</button>
+          <button class="filter-chip" data-type="after">飯後</button>
+        </div>
+      </div>
       <div class="stat-cards" id="records-stats"></div>
       <div id="records-list"></div>
       <div class="bottom-pad"></div>
@@ -124,6 +131,20 @@
         <button class="range-btn active" data-period="week">本週</button>
         <button class="range-btn" data-period="month">本月</button>
         <button class="range-btn" data-period="3month">三個月</button>
+      </div>
+      <div class="filter-bar filter-bar-stats">
+        <div class="filter-chips" id="stats-meal-filter">
+          <button class="filter-chip active" data-meal="all">全部</button>
+          <button class="filter-chip" data-meal="breakfast">早</button>
+          <button class="filter-chip" data-meal="lunch">中</button>
+          <button class="filter-chip" data-meal="dinner">晚</button>
+          <button class="filter-chip" data-meal="bedtime">睡前</button>
+        </div>
+        <div class="filter-chips" id="stats-meal-type-filter">
+          <button class="filter-chip active" data-type="all">飯前+後</button>
+          <button class="filter-chip" data-type="before">飯前</button>
+          <button class="filter-chip" data-type="after">飯後</button>
+        </div>
       </div>
       <div class="chart-card">
         <div class="chart-header">

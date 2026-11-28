@@ -451,6 +451,8 @@ input, select, textarea { font-family: inherit; color: var(--text); }
   color: var(--text-sec); cursor: pointer; white-space: nowrap; flex-shrink: 0;
 }
 .filter-chip.active { background: var(--blue); border-color: var(--blue); color: white; }
+.filter-bar-type { margin-top: -6px; }
+.filter-bar-stats { flex-direction: column; align-items: flex-start; gap: 6px; }
 
 .btn-pdf {
   background: none; border: 1.5px solid var(--border); border-radius: 16px;
