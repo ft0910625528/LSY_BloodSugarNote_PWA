@@ -722,6 +722,8 @@ async function saveProfile(e) {
   };
   await DB.save('profile', p);
   profile = p;
+  const navUser = document.getElementById('nav-user');
+  if (navUser && p.name) navUser.textContent = p.name;
   showToast('設定已儲存 ✓');
 }
 

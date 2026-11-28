@@ -109,12 +109,18 @@ function _initFirebase() {
     });
 
     /* 監聽登入狀態 */
-    auth.onAuthStateChanged(user => {
+    auth.onAuthStateChanged(async user => {
       if (user) {
         loginEl.style.display = 'none';
         appEl.style.display   = 'flex';
         const navUser = document.getElementById('nav-user');
-        if (navUser) navUser.textContent = user.displayName || user.email.split('@')[0];
+        if (navUser) {
+          navUser.textContent = '';
+          try {
+            const p = await DB.get('profile', 'main');
+            if (p && p.name) navUser.textContent = p.name;
+          } catch(e) {}
+        }
         init(); // 啟動主 App
       } else {
         loginEl.style.display = 'flex';
