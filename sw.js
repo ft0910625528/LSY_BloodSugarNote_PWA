@@ -1,4 +1,4 @@
-const CACHE = 'bloodsugar-v8';
+const CACHE = 'bloodsugar-v9';
 const ASSETS = [
   './',
   './index.html',

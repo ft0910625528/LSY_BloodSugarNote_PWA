@@ -560,13 +560,29 @@ input, select, textarea { font-family: inherit; color: var(--text); }
 .btn-register:disabled { opacity: 0.55; }
 .btn-register:active   { background: rgba(33,150,243,0.08); }
 
-/* Nav bar 使用者名稱與登出 */
-.nav-user-name {
-  font-size: 11px; color: var(--blue); font-weight: 600;
-  max-width: 56px; overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap; display: block; text-align: center;
-  line-height: 1.2;
+/* Nav bar 使用者名稱區塊 */
+.nav-user-area {
+  display: flex; flex-direction: column; align-items: flex-start;
+  justify-content: center; padding: 0 4px 0 8px; min-width: 90px;
 }
+.nav-user-name {
+  font-size: 13px; color: white; font-weight: 700;
+  max-width: 110px; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; display: block; line-height: 1.3;
+}
+.nav-app-subtitle {
+  font-size: 10px; color: rgba(255,255,255,0.80); font-weight: 500;
+  white-space: nowrap; line-height: 1.2;
+}
+
+/* Footer */
+.app-footer {
+  background: var(--surface); border-top: 1px solid var(--border);
+  text-align: center; font-size: 10px; color: var(--text-sec);
+  padding: 4px 0 calc(2px + var(--safe-bottom)); flex-shrink: 0;
+  letter-spacing: 0.03em;
+}
+
 .nav-logout-btn {
   display: flex; align-items: center; justify-content: center;
   color: var(--text-sec); cursor: pointer;
