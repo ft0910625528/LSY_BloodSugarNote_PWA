@@ -121,6 +121,8 @@ function _initFirebase() {
             if (p && p.name) navUser.textContent = p.name;
           } catch(e) {}
         }
+        const acctUser = document.getElementById('acct-username');
+        if (acctUser) acctUser.value = user.displayName || user.email.split('@')[0];
         init(); // 啟動主 App
       } else {
         loginEl.style.display = 'flex';

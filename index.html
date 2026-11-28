@@ -272,6 +272,30 @@
         <button type="submit" class="btn-save">儲存設定</button>
       </form>
 
+      <!-- 帳號管理 -->
+      <div class="settings-section" style="margin-top:8px">
+        <div class="settings-section-title">帳號管理</div>
+        <div class="form-group">
+          <label>帳號</label>
+          <input type="text" id="acct-username" readonly
+                 style="background:var(--bg);color:var(--text-sec);cursor:default">
+        </div>
+        <div class="form-group">
+          <label>目前密碼</label>
+          <input type="password" id="acct-current-pw" placeholder="請輸入目前密碼" autocomplete="current-password">
+        </div>
+        <div class="form-group">
+          <label>新密碼</label>
+          <input type="password" id="acct-new-pw" placeholder="至少 6 個字元" autocomplete="new-password">
+        </div>
+        <div class="form-group">
+          <label>確認新密碼</label>
+          <input type="password" id="acct-confirm-pw" placeholder="再次輸入新密碼" autocomplete="new-password">
+        </div>
+        <div id="acct-error" style="color:var(--red);font-size:13px;margin-bottom:8px;display:none"></div>
+        <button type="button" class="btn-save" onclick="changePassword()">確認修改密碼</button>
+      </div>
+
       <div class="settings-section" style="margin-top:8px">
         <div class="settings-section-title">資料管理</div>
         <div class="data-mgmt-card">
@@ -585,6 +609,40 @@ function onStatsMealTypeFilterClick(btn) {
   btn.classList.add('active');
   statsMealTypeFilter = btn.dataset.type;
   loadStats();
+}
+
+/* ── 帳號管理：修改密碼 ── */
+async function changePassword() {
+  var currentPw = document.getElementById('acct-current-pw').value;
+  var newPw     = document.getElementById('acct-new-pw').value;
+  var confirmPw = document.getElementById('acct-confirm-pw').value;
+  var errEl     = document.getElementById('acct-error');
+  function showErr(msg) { errEl.textContent = msg; errEl.style.display = msg ? 'block' : 'none'; }
+  showErr('');
+
+  if (!currentPw)              { showErr('請輸入目前密碼'); return; }
+  if (!newPw)                  { showErr('請輸入新密碼'); return; }
+  if (newPw.length < 6)        { showErr('新密碼至少需要 6 個字元'); return; }
+  if (newPw !== confirmPw)     { showErr('兩次輸入的新密碼不一致，請重新確認'); return; }
+
+  try {
+    var user       = firebase.auth().currentUser;
+    var credential = firebase.auth.EmailAuthProvider.credential(user.email, currentPw);
+    await user.reauthenticateWithCredential(credential);
+    await user.updatePassword(newPw);
+    document.getElementById('acct-current-pw').value = '';
+    document.getElementById('acct-new-pw').value     = '';
+    document.getElementById('acct-confirm-pw').value = '';
+    if (typeof showToast === 'function') showToast('密碼已成功修改 ✓');
+  } catch(e) {
+    var msg =
+      e.code === 'auth/wrong-password' ||
+      e.code === 'auth/invalid-credential' ? '目前密碼錯誤，請重新輸入' :
+      e.code === 'auth/too-many-requests'  ? '嘗試次數過多，請稍後再試' :
+      e.code === 'auth/weak-password'      ? '新密碼強度不足（至少 6 個字元）' :
+                                             '修改失敗：' + e.message;
+    showErr(msg);
+  }
 }
 </script>
 </body>
