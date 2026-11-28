@@ -1,4 +1,4 @@
-const CACHE = 'bloodsugar-v7';
+const CACHE = 'bloodsugar-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -21,8 +21,11 @@ const SKIP_CACHE = [
 ];
 
 self.addEventListener('install', e => {
+  // no-store 確保每次升版都從網路取最新檔案，不受瀏覽器 HTTP 快取影響
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then(c => c.addAll(ASSETS.map(url => new Request(url, { cache: 'no-store' }))))
+      .then(() => self.skipWaiting())
   );
 });
 
