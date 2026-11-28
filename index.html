@@ -548,8 +548,42 @@ var FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="js/db.js?v=20261128"></script>
-<script src="js/app.js?v=20261128"></script>
-<script src="js/auth.js?v=20261128"></script>
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
+<script src="js/auth.js"></script>
+<script>
+/* ── 篩選 onclick handlers — 內嵌確保永遠是最新版本 ── */
+function onRecordTypeClick(btn) {
+  document.querySelectorAll('#record-type-filter .filter-chip').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  recordsTypeFilter = btn.dataset.rtype;
+  document.getElementById('meal-type-filter-row').style.display = recordsTypeFilter === 'med' ? 'none' : '';
+  loadRecords();
+}
+function onMealFilterClick(btn) {
+  document.querySelectorAll('#meal-filter .filter-chip').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  recordsMealFilter = btn.dataset.meal;
+  loadRecords();
+}
+function onMealTypeFilterClick(btn) {
+  document.querySelectorAll('#meal-type-filter .filter-chip').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  recordsMealTypeFilter = btn.dataset.type;
+  loadRecords();
+}
+function onStatsMealFilterClick(btn) {
+  document.querySelectorAll('#stats-meal-filter .filter-chip').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  statsMealFilter = btn.dataset.meal;
+  loadStats();
+}
+function onStatsMealTypeFilterClick(btn) {
+  document.querySelectorAll('#stats-meal-type-filter .filter-chip').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  statsMealTypeFilter = btn.dataset.type;
+  loadStats();
+}
+</script>
 </body>
 </html>
