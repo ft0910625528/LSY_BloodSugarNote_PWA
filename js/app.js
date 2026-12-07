@@ -934,9 +934,9 @@ async function saveVisit() {
 // PDF 匯出
 // ══════════════════════════════
 async function exportPDF() {
-  // Open window synchronously (before await) so iOS Safari doesn't block it
+  // Open window synchronously (before await) — iOS Safari blocks window.open() after async calls
+  // Leave blank until data is ready; writing placeholder then calling document.open() later causes blank on iOS
   const printWin = window.open('', '_blank');
-  if (printWin) printWin.document.write('<html><head><meta charset="UTF-8"><title>正在產生報表…</title></head><body style="font-family:sans-serif;padding:20px;color:#666">正在載入資料，請稍候…</body></html>');
 
   const endDate = todayStr();
   const startDate = recordsDays > 0 ? daysAgo(recordsDays) : ($('range-start').value || daysAgo(30));
@@ -1024,7 +1024,7 @@ ${body}
 </html>`;
 
   if (printWin) {
-    printWin.document.open();
+    // Single write — no document.open() which resets the document and breaks iOS Safari
     printWin.document.write(html);
     printWin.document.close();
   } else {
