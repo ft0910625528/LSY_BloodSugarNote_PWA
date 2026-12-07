@@ -1042,6 +1042,91 @@ ${body}
 }
 
 // ══════════════════════════════
+// 統計分析 PDF 匯出
+// ══════════════════════════════
+function exportStatsPDF() {
+  // Fully synchronous — data is already rendered in DOM, no await needed
+  const printWin = window.open('', '_blank');
+
+  const periodBtn  = document.querySelector('#view-stats .range-btn.active');
+  const periodLabel = periodBtn ? periodBtn.textContent.trim() : '';
+
+  const mealBtn   = document.querySelector('#stats-meal-filter .filter-chip.active');
+  const mealLabel = mealBtn ? mealBtn.textContent.trim() : '全部';
+
+  const typeBtn   = document.querySelector('#stats-meal-type-filter .filter-chip.active');
+  const typeLabel = typeBtn ? typeBtn.textContent.trim() : '飯前+後';
+
+  const chartImg     = $('chart-trend').toDataURL('image/png');
+  const mealStatsHTML = $('meal-stats-table').innerHTML;
+
+  const aiEl  = $('ai-suggestion');
+  const aiHTML = aiEl && aiEl.style.display !== 'none'
+    ? `<div class="ai-box"><div class="ai-box-title">🤖 分析建議</div>${$('ai-text').innerHTML}</div>`
+    : '';
+
+  const pName = profile.name ? `  ${profile.name}` : '';
+
+  const html = `<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>血糖統計分析 ${periodLabel}</title>
+<style>
+  body { font-family: -apple-system,'PingFang TC','Microsoft JhengHei',sans-serif; padding: 20px; color: #333; font-size: 14px; max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 20px; color: #2196F3; margin-bottom: 4px; }
+  .sub { color: #999; font-size: 12px; margin-bottom: 14px; }
+  .section-title { font-weight: 700; font-size: 14px; margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #E5E5EA; }
+  .chart-img { width: 100%; max-width: 640px; display: block; margin: 0 auto 8px; border-radius: 8px; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: #666; margin-bottom: 12px; flex-wrap: wrap; }
+  .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #F2F2F7; font-size: 13px; }
+  th { font-weight: 600; color: #666; background: #F9F9F9; }
+  .ai-box { background: #FFF8E1; border-left: 4px solid #FFC107; border-radius: 6px; padding: 12px 14px; font-size: 13px; line-height: 1.6; margin-top: 16px; }
+  .ai-box-title { font-weight: 700; margin-bottom: 6px; }
+  .print-btn { display: block; margin: 0 auto 20px; padding: 10px 24px; background: #2196F3; color: white; border: none; border-radius: 8px; font-size: 15px; cursor: pointer; }
+  @media print { .print-btn { display: none; } }
+</style>
+</head>
+<body>
+<button class="print-btn" onclick="window.print()">🖨️ 列印 / 儲存為 PDF</button>
+<h1>📊 血糖統計分析${pName}</h1>
+<div class="sub">期間：${periodLabel}　篩選：${mealLabel} · ${typeLabel}</div>
+
+<div class="section-title">血糖趨勢圖</div>
+<img class="chart-img" src="${chartImg}" alt="血糖趨勢圖">
+<div class="legend">
+  <span><span class="legend-dot" style="background:#34C759"></span>正常（70–139）</span>
+  <span><span class="legend-dot" style="background:#FF9500"></span>偏高（140–179）</span>
+  <span><span class="legend-dot" style="background:#FF3B30"></span>過高（≥180）</span>
+</div>
+
+<div class="section-title">各餐平均值</div>
+${mealStatsHTML}
+
+${aiHTML}
+</body>
+</html>`;
+
+  if (printWin) {
+    printWin.document.write(html);
+    printWin.document.close();
+  } else {
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `血糖統計_${periodLabel}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+}
+
+// ══════════════════════════════
 // INIT
 // ══════════════════════════════
 async function init() {
