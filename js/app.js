@@ -934,6 +934,10 @@ async function saveVisit() {
 // PDF 匯出
 // ══════════════════════════════
 async function exportPDF() {
+  // Open window synchronously (before await) so iOS Safari doesn't block it
+  const printWin = window.open('', '_blank');
+  if (printWin) printWin.document.write('<html><head><meta charset="UTF-8"><title>正在產生報表…</title></head><body style="font-family:sans-serif;padding:20px;color:#666">正在載入資料，請稍候…</body></html>');
+
   const endDate = todayStr();
   const startDate = recordsDays > 0 ? daysAgo(recordsDays) : ($('range-start').value || daysAgo(30));
   const endQ = recordsDays > 0 ? endDate : ($('range-end').value || endDate);
@@ -958,34 +962,83 @@ async function exportPDF() {
   for (const r of allRecs) { (groups[r.date] = groups[r.date]||[]).push(r); }
 
   const pName = profile.name ? `  ${profile.name}` : '';
-  let content = `<h1>🩸 血糖記錄本${pName}</h1>
+  let body = `<h1>🩸 血糖記錄本${pName}</h1>
 <div class="sub">報表期間：${formatDate(startDate)} ～ ${formatDate(endQ)}　共 ${bsRecs.length} 筆血糖 · ${insRecs.length} 筆胰島素 · ${medRecs.length} 筆口服藥</div>`;
 
   if (bsRecs.length) {
     const vals = bsRecs.map(r=>r.value);
     const avg = vals.reduce((s,v)=>s+v,0)/vals.length;
-    content += `<div class="summary">平均血糖：<b>${Math.round(avg*10)/10} mg/dL</b>　最低：${Math.min(...vals)} mg/dL　最高：${Math.max(...vals)} mg/dL</div>`;
+    body += `<div class="summary">平均血糖：<b>${Math.round(avg*10)/10} mg/dL</b>　最低：${Math.min(...vals)} mg/dL　最高：${Math.max(...vals)} mg/dL</div>`;
   }
 
   for (const date of Object.keys(groups).sort()) {
-    content += `<div class="date-title">${formatDate(date)}</div>
+    body += `<div class="date-title">${formatDate(date)}</div>
 <table><thead><tr><th>類型</th><th>時間</th><th>內容</th><th>備註</th></tr></thead><tbody>`;
     for (const r of groups[date]) {
       if (r._type === 'bs') {
         const col = bsColor(r.value, r.meal_type==='before');
         const cls = col==='#FF3B30'?'hi':col==='#34C759'?'ok':'warn';
-        content += `<tr><td class="bs">🩸 血糖</td><td>${r.time||'—'}</td><td class="${cls}"><b>${r.value} mg/dL</b> ${r.meal_type==='before'?'飯前':'飯後'} ${MEAL_LABELS[r.meal_time]||''}</td><td>${r.notes||''}</td></tr>`;
+        body += `<tr><td class="bs">🩸 血糖</td><td>${r.time||'—'}</td><td class="${cls}"><b>${r.value} mg/dL</b> ${r.meal_type==='before'?'飯前':'飯後'} ${MEAL_LABELS[r.meal_time]||''}</td><td>${r.notes||''}</td></tr>`;
       } else if (r._type === 'insulin') {
-        content += `<tr><td class="ins">💉 胰島素</td><td>${r.time||'—'}</td><td>${r.name} ${r.category||''} <b>${r.dosage} U</b> ${MEAL_LABELS[r.meal_time]||''}</td><td></td></tr>`;
+        body += `<tr><td class="ins">💉 胰島素</td><td>${r.time||'—'}</td><td>${r.name} ${r.category||''} <b>${r.dosage} U</b> ${MEAL_LABELS[r.meal_time]||''}</td><td></td></tr>`;
       } else if (r._type === 'oral') {
-        content += `<tr><td class="oral">💊 口服藥</td><td>${r.time||'—'}</td><td>${r.name} ${r.dosage||''}</td><td></td></tr>`;
+        body += `<tr><td class="oral">💊 口服藥</td><td>${r.time||'—'}</td><td>${r.name} ${r.dosage||''}</td><td></td></tr>`;
       }
     }
-    content += `</tbody></table>`;
+    body += `</tbody></table>`;
   }
 
-  $('print-area').innerHTML = content;
-  window.print();
+  if (!bsRecs.length && !insRecs.length && !medRecs.length) {
+    body += `<p style="color:#999;text-align:center;padding:40px 0">此期間無記錄</p>`;
+  }
+
+  const html = `<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>血糖記錄本 ${formatDate(startDate)}～${formatDate(endQ)}</title>
+<style>
+  body { font-family: -apple-system,'PingFang TC','Microsoft JhengHei',sans-serif; padding: 20px; color: #333; font-size: 14px; max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 20px; color: #2196F3; margin-bottom: 4px; }
+  .sub { color: #999; font-size: 12px; margin-bottom: 14px; }
+  .summary { padding: 8px 12px; background: #E3F2FD; border-radius: 6px; font-size: 13px; margin-bottom: 14px; }
+  .date-title { font-weight: 700; font-size: 14px; margin: 14px 0 5px; padding-bottom: 3px; border-bottom: 2px solid #E5E5EA; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #F2F2F7; font-size: 12px; }
+  th { font-weight: 600; color: #666; background: #F9F9F9; }
+  .bs   { color: #2196F3; }
+  .ins  { color: #9C27B0; }
+  .oral { color: #FF6B35; }
+  .ok   { color: #34C759; }
+  .warn { color: #FF9500; }
+  .hi   { color: #FF3B30; }
+  .print-btn { display: block; margin: 0 auto 20px; padding: 10px 24px; background: #2196F3; color: white; border: none; border-radius: 8px; font-size: 15px; cursor: pointer; }
+  @media print { .print-btn { display: none; } }
+</style>
+</head>
+<body>
+<button class="print-btn" onclick="window.print()">🖨️ 列印 / 儲存為 PDF</button>
+${body}
+</body>
+</html>`;
+
+  if (printWin) {
+    printWin.document.open();
+    printWin.document.write(html);
+    printWin.document.close();
+  } else {
+    // Fallback for browsers that blocked the popup: download as HTML file
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `血糖記錄_${startDate}_${endQ}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
 }
 
 // ══════════════════════════════

@@ -476,38 +476,7 @@ input, select, textarea { font-family: inherit; color: var(--text); }
 .chart-type-btn.active { background: var(--blue); border-color: var(--blue); color: white; }
 
 /* ═══ PRINT / PDF ═══ */
-#print-area { display: none; }
-
-@media print {
-  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  #app, #toast, .modal-overlay { display: none !important; }
-  #print-area {
-    display: block !important;
-    font-family: -apple-system, 'PingFang TC', sans-serif;
-    padding: 20px; color: #333; font-size: 14px;
-  }
-  #print-area h1 { font-size: 20px; color: #2196F3; margin-bottom: 4px; }
-  #print-area .sub { color: #999; font-size: 12px; margin-bottom: 14px; }
-  #print-area .summary {
-    padding: 8px 12px; background: #E3F2FD; border-radius: 6px;
-    font-size: 13px; margin-bottom: 14px;
-  }
-  #print-area .date-title {
-    font-weight: 700; font-size: 14px; margin: 14px 0 5px;
-    padding-bottom: 3px; border-bottom: 2px solid #E5E5EA;
-  }
-  #print-area table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
-  #print-area th, #print-area td {
-    text-align: left; padding: 5px 8px; border-bottom: 1px solid #F2F2F7; font-size: 12px;
-  }
-  #print-area th { font-weight: 600; color: #666; background: #F9F9F9; }
-  #print-area .bs  { color: #2196F3; }
-  #print-area .ins { color: #9C27B0; }
-  #print-area .oral{ color: #FF6B35; }
-  #print-area .ok  { color: #34C759; }
-  #print-area .warn{ color: #FF9500; }
-  #print-area .hi  { color: #FF3B30; }
-}
+/* PDF export opens a standalone page via window.open() — no print-area needed here */
 
 /* ═══ 登入畫面 ═══ */
 .login-screen {
